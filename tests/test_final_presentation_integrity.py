@@ -11,7 +11,7 @@ from pathlib import Path
 
 
 ROOT = Path(__file__).resolve().parents[1]
-FINAL = ROOT / "notebooks" / "06_FINAL_thuyet_trinh_GR02.ipynb"
+FINAL = ROOT / "reports" / "06_FINAL_thuyet_trinh_GR02.ipynb"
 INTRO = ROOT / "reports" / "FINAL_GIOI_THIEU_5W1H_AI_GR02.md"
 
 EXPECTED_SECTIONS = [
