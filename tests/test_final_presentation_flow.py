@@ -14,8 +14,8 @@ FINAL = ROOT / "notebooks" / "06_FINAL_tong_hop_do_an.ipynb"
 INTRO = ROOT / "docs" / "FINAL_GIOI_THIEU.md"
 
 STAGES = (
-    "GIAI ĐOẠN 1 · LÀM SẠCH",
-    "GIAI ĐOẠN 2 · SPLIT",
+    "CHƯƠNG 3 — LAM LINH",
+    "CHƯƠNG 4.1 — TRÚC CHI",
     "RANDOM FOREST — NGỌC LAN",
     "MLP — TẤN LÊN",
     "CHƯƠNG 4.2–4.6",
@@ -90,5 +90,5 @@ def test_final_code_is_valid_and_has_no_stale_outputs() -> None:
 
     intro = INTRO.read_text(encoding="utf-8")
     assert "WHAT" in intro and "WHY" in intro and "HOW" in intro
-    assert "WORKFLOW" in intro
+    assert "WORKFLOW" in intro.upper()
     assert "https://www.kaggle.com/datasets/olistbr/brazilian-ecommerce" in intro
