@@ -95,4 +95,4 @@ Quy trình này mô tả **cách sử dụng AI minh bạch để hỗ trợ** q
 
 ---
 
-**Hướng dẫn:** Mở notebook `notebooks/06_FINAL_thuyet_trinh_GR02.ipynb`, chạy từ đầu trong môi trường có đủ dữ liệu Olist và `requirements.txt`. Mỗi khối code được ghi nguồn notebook thành viên và có phần “Lời thuyết trình/diễn giải output” ngay sau đó.
+**Hướng dẫn:** Mở notebook `reports/06_FINAL_thuyet_trinh_GR02.ipynb`, chạy từ đầu trong môi trường có đủ dữ liệu Olist và `requirements.txt`. Mỗi khối code được ghi nguồn notebook thành viên và có phần “Lời thuyết trình/diễn giải output” ngay sau đó.
