@@ -1,9 +1,9 @@
 Test content,Quantity,Result,Expected
-All 9 cleaned CSV files are available,9,Pass,9
-The row count after joins matches the original order count,99441,Pass,99441
-The order_id key is unique in the labeled set,96456,Pass,96456
-All orders have valid labels,96456,Pass,96456
+Cleaned CSV files are available,9,Pass,9
+Order count is preserved after joins,99441,Pass,99441
+Labeled orders have unique IDs,96456,Pass,96456
+Labeled orders have valid labels,96456,Pass,96456
 Columns are documented in the schema,37,Pass,37
-Baseline feature count is complete,5,Pass,5
-Total amount and item count are preserved,4,Pass,4
+Baseline feature count,5,Pass,5
+Order totals and item counts are preserved,4,Pass,4
 Raw files retain their SHA256 hashes,9,Pass,9

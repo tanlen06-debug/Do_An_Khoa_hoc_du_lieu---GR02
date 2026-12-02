@@ -1,23 +1,23 @@
 column,dtype,missing,role,source,meaning,use_in_X,feature_policy
-order_id,string,0,metadata,orders,Reconciliation key; do not use as a feature,False,not_in_baseline
-customer_id,string,0,metadata,orders/customers,Join key; do not use as a feature,False,not_in_baseline
-order_status,string,0,forbidden_feature,orders,Final status used for sample selection,False,not_in_baseline
+order_id,string,0,metadata,orders,"Counterlock, don't do X",False,not_in_baseline
+customer_id,string,0,metadata,orders/customers,"Link lock, don't do X",False,not_in_baseline
+order_status,string,0,forbidden_feature,orders,The final state is used to select the sample,False,not_in_baseline
 order_purchase_timestamp,datetime64[ns],0,metadata,orders,Source for creating temporal features,False,not_in_baseline
-order_approved_at,datetime64[ns],0,metadata,orders,Marks t0 and is used for time-based splitting,False,not_in_baseline
-order_delivered_carrier_date,datetime64[ns],1,forbidden_feature,orders,Post-approval timestamp,False,not_in_baseline
-order_delivered_customer_date,datetime64[ns],0,forbidden_feature,orders,Used only to create and validate labels,False,not_in_baseline
-order_estimated_delivery_date,datetime64[ns],0,excluded_unverified,orders,Used to create labels; Using this as a feature requires proof that it existed at t0,False,not_in_baseline
-qa_unknown_status,bool,0,qa_metadata,orders,QA flag; may use post-approval timing and is not a feature,False,not_in_baseline
-qa_approved_before_purchase,bool,0,qa_metadata,orders,QA flag; may use post-approval timing and is not a feature,False,not_in_baseline
-qa_carrier_before_approved,bool,0,qa_metadata,orders,QA flag; may use post-approval timing and is not a feature,False,not_in_baseline
-qa_delivery_before_carrier,bool,0,qa_metadata,orders,QA flag; may use post-approval timing and is not a feature,False,not_in_baseline
-qa_delivery_before_approved,bool,0,qa_metadata,orders,QA flag; may use post-approval timing and is not a feature,False,not_in_baseline
-qa_delivery_before_purchase,bool,0,qa_metadata,orders,QA flag; may use post-approval timing and is not a feature,False,not_in_baseline
-qa_estimate_before_purchase,bool,0,qa_metadata,orders,QA flag; may use post-approval timing and is not a feature,False,not_in_baseline
-customer_state,string,0,baseline_feature,customers,Customer state at booking or approval time,True,baseline_at_t0
-item_count,float64,0,excluded_unverified,order_items,Number of item rows per order,False,not_in_baseline
-product_count,float64,0,excluded_unverified,order_items,Number of distinct product_id values per order,False,not_in_baseline
-seller_count,float64,0,excluded_unverified,order_items,Number of distinct seller_id values per order,False,not_in_baseline
+order_approved_at,datetime64[ns],0,metadata,orders,Mark t0 and divide the time set,False,not_in_baseline
+order_delivered_carrier_date,datetime64[ns],1,forbidden_feature,orders,Milestone after approval,False,not_in_baseline
+order_delivered_customer_date,datetime64[ns],0,forbidden_feature,orders,Just create a label and check it's cooked enough,False,not_in_baseline
+order_estimated_delivery_date,datetime64[ns],0,excluded_unverified,orders,"Used to create labels; If you make a feature, you must prove it exists at t0",False,not_in_baseline
+qa_unknown_status,bool,0,qa_metadata,orders,"QA Flag; You can use future time, don't do X",False,not_in_baseline
+qa_approved_before_purchase,bool,0,qa_metadata,orders,"QA Flag; You can use future time, don't do X",False,not_in_baseline
+qa_carrier_before_approved,bool,0,qa_metadata,orders,"QA Flag; You can use future time, don't do X",False,not_in_baseline
+qa_delivery_before_carrier,bool,0,qa_metadata,orders,"QA Flag; You can use future time, don't do X",False,not_in_baseline
+qa_delivery_before_approved,bool,0,qa_metadata,orders,"QA Flag; You can use future time, don't do X",False,not_in_baseline
+qa_delivery_before_purchase,bool,0,qa_metadata,orders,"QA Flag; You can use future time, don't do X",False,not_in_baseline
+qa_estimate_before_purchase,bool,0,qa_metadata,orders,"QA Flag; You can use future time, don't do X",False,not_in_baseline
+customer_state,string,0,baseline_feature,customers,Guest status at time of booking/approval,True,baseline_at_t0
+item_count,float64,0,excluded_unverified,order_items,Line number of item/order,False,not_in_baseline
+product_count,float64,0,excluded_unverified,order_items,Different/single product_id numbers,False,not_in_baseline
+seller_count,float64,0,excluded_unverified,order_items,Different seller_id numbers/order,False,not_in_baseline
 total_price,float64,0,excluded_unverified,order_items,"Total price, BRL; Does not include freight",False,not_in_baseline
 total_freight,float64,0,excluded_unverified,order_items,"Total freight_value, BRL",False,not_in_baseline
 price_known_items,float64,0,qa_metadata,order_items,Number of items with price,False,not_in_baseline
@@ -28,10 +28,10 @@ seller_region,string,0,excluded_unverified,sellers + items,Single state or MULTI
 product_category,string,0,excluded_unverified,products + items,One category or MULTI if multiple categories,False,not_in_baseline
 total_payment,float64,1,excluded_unverified,payments,Total payment according to application,False,not_in_baseline
 payment_records,float64,1,excluded_unverified,payments,Order payment record number,False,not_in_baseline
-is_late,int64,0,target,orders,DATE(actual) > DATE(estimated) for delivered orders with complete dates,False,not_in_baseline
+is_late,int64,0,target,orders,"DATE(actual)>DATE(estimated), only delivered the full day",False,not_in_baseline
 purchase_month,string,0,eda_only,orders,Month YYYY-MM to draw EDA,False,not_in_baseline
-order_value_group,category,0,eda_only,items,Total-price groups used only for EDA,False,not_in_baseline
-weight_group,category,22,eda_only,products + items,Average-weight groups used only for EDA,False,not_in_baseline
+order_value_group,category,0,eda_only,items,The total_price group is used for EDA,False,not_in_baseline
+weight_group,category,22,eda_only,products + items,The avg_weight_g group is used for EDA,False,not_in_baseline
 purchase_month_number,int32,0,baseline_feature,orders,"Order month, 1–12",True,baseline_at_t0
 purchase_weekday,int32,0,baseline_feature,orders,"Order day, 0=Monday, 6=Sunday",True,baseline_at_t0
 purchase_hour,int32,0,baseline_feature,orders,"Order hours, 0–23",True,baseline_at_t0
