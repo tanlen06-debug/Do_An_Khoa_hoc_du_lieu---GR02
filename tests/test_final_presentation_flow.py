@@ -14,14 +14,14 @@ FINAL = ROOT / "notebooks" / "06_FINAL_tong_hop_do_an.ipynb"
 INTRO = ROOT / "docs" / "FINAL_GIOI_THIEU.md"
 
 STAGES = (
-    "CHƯƠNG 3 — LAM LINH",
-    "CHƯƠNG 4.1 — TRÚC CHI",
+    "CHAPTER 3 — LAM LINH",
+    "CHAPTER 4.1 — TRÚC CHI",
     "RANDOM FOREST — NGỌC LAN",
     "MLP — TẤN LÊN",
-    "CHƯƠNG 4.2–4.6",
-    "CHƯƠNG 5 — VĨNH CHI",
-    "NOTEBOOK 06 — ĐỐI SOÁT",
-    "KẾT LUẬN VÀ HƯỚNG PHÁT TRIỂN",
+    "CHAPTER 4.2–4.6",
+    "CHAPTER 5 — VĨNH CHI",
+    "NOTEBOOK 06 — RECONCILIATION",
+    "CONCLUSION AND FUTURE WORK",
 )
 
 
@@ -45,12 +45,12 @@ def test_final_has_clean_story_and_exact_source_provenance() -> None:
     )
     assert "WHAT" in markdown and "WHY" in markdown
     assert "WHERE" in markdown and "WHEN" in markdown and "HOW" in markdown
-    assert "WORKFLOW SỬ DỤNG AI" in markdown
+    assert "AI WORKFLOW" in markdown
     assert "RandomForestClassifier" in markdown
     assert "MLPClassifier" in markdown
     assert "Precision" in markdown and "Recall" in markdown
     assert "Top-K" in markdown
-    assert "KẾT LUẬN" in markdown
+    assert "CONCLUSION AND FUTURE WORK" in markdown
     assert "Kaggle" in markdown and "scikit-learn" in markdown
 
     positions = [markdown.index(term) for term in STAGES]
