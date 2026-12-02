@@ -293,299 +293,220 @@ Ngọc Lan chỉ trình bày cơ sở lý thuyết của MLP trong Chương 2, k
 
 ### 2.3.5. Phương pháp xây dựng và huấn luyện Random Forest trên dữ liệu Olist
 
-**a. Dữ liệu đầu vào và cách chia tập**
+**a. Dữ liệu đầu vào và giao thức chia tập**
 
-Mô hình Random Forest được huấn luyện trên dữ liệu đã được Lam Linh xử lý và chuyển về cấp độ đơn hàng. 
+Mô hình Random Forest được xây dựng nhằm dự đoán nguy cơ giao hàng trễ của một đơn hàng thương mại điện tử tại thời điểm đơn được phê duyệt (`order_approved_at`). Đầu vào là dữ liệu Olist đã được tích hợp và xử lý ở Chương 3, với mỗi dòng tương ứng một `order_id`.
 
-Ba tập sau chia có tổng cộng 91.436 đơn hàng, gồm 64.416 mẫu Train, 12.551 mẫu Validation và 14.469 mẫu Test.
+Nhóm sử dụng bộ chia dữ liệu theo thời gian (Temporal Split) do Trúc Chi quản lý. Ba tập dữ liệu dùng chung có mã định danh `split_id = 72c64fdd7b6de725a531`:
 
-Số lượng này thấp hơn 96.456 dòng của tập model-ready ở Chương 3. Nguyên nhân là quy trình `get_shared_splits()` kiểm tra tính hợp lệ của thời gian, nhãn và áp dụng điều kiện nhãn đã trưởng thành tại các mốc chia tập (label maturity).
-
-Số lượng mẫu bị loại theo từng điều kiện cần được đối chiếu với kết quả chia tập của Trúc Chi trước khi nghiệm thu chính thức.
-
-
-Nhóm sử dụng bộ chia dữ liệu chung do Trúc Chi quản lý, với mã định danh:
-
-`split_id = 72c64fdd7b6de725a531`
-
-Số lượng mẫu trong các tập được sử dụng như sau:
-
-| Tập dữ liệu | Số đơn hàng | Vai trò |
+| Tập dữ liệu | Số đơn hàng | Mục đích sử dụng |
 |---|---:|---|
-| Train | 64.416 | Huấn luyện Random Forest |
-| Validation | 12.551 | Lựa chọn cấu hình và đánh giá trong quá trình phát triển |
-| Test | 14.469 | Dành cho đánh giá độc lập của Vĩnh Chi |
+| Train | 64.416 | Fit bộ tiền xử lý và huấn luyện Random Forest |
+| Validation | 12.551 | Chọn cấu hình, ngưỡng phân loại và đánh giá trong quá trình phát triển |
+| Test | 14.469 | Đánh giá độc lập ở Chương 5; không dùng để tinh chỉnh mô hình |
 
-Mô hình chỉ được huấn luyện trên Train. Tập Validation được sử dụng để lựa chọn siêu tham số và ngưỡng phân loại, trong khi Test không được dùng để điều chỉnh mô hình.
+Trong phạm vi thực nghiệm của Ngọc Lan, mô hình chỉ được fit trên Train. Validation được dùng để lựa chọn siêu tham số và ngưỡng dự đoán; Test được giữ độc lập để tránh việc tối ưu mô hình theo dữ liệu đánh giá cuối cùng.
 
 **b. Lựa chọn đặc trưng đầu vào**
 
-Nhóm sử dụng năm đặc trưng đã được thống nhất trong giao thức thực nghiệm:
+Theo danh sách đặc trưng hợp lệ (Feature Whitelist) của nhóm, Random Forest sử dụng năm đặc trưng có thể xác định tại thời điểm `order_approved_at`:
 
 | Đặc trưng | Ý nghĩa |
 |---|---|
 | `purchase_month_number` | Tháng đặt hàng |
 | `purchase_weekday` | Thứ trong tuần khi đặt hàng |
 | `purchase_hour` | Giờ đặt hàng |
-| `approval_delay_hours` | Thời gian từ khi đặt đến khi đơn được phê duyệt |
-| `customer_state` | Bang nhận hàng của khách |
+| `approval_delay_hours` | Khoảng thời gian từ lúc mua đến khi phê duyệt đơn |
+| `customer_state` | Bang của khách hàng |
 
-Các thông tin chỉ xuất hiện sau thời điểm phê duyệt, như ngày giao hàng thực tế hoặc đánh giá sau giao dịch, không được sử dụng làm đặc trưng dự đoán.
+Bốn đặc trưng đầu là biến số và `customer_state` là biến phân loại. Các thông tin chỉ có sau khi giao hàng, ví dụ ngày giao thực tế và điểm đánh giá của khách hàng, không được đưa vào mô hình. Nhờ vậy, quá trình dự đoán hạn chế được rò rỉ thông tin từ tương lai so với thời điểm phê duyệt đơn.
 
-**c. Xây dựng Pipeline tiền xử lý**
+**c. Xây dựng Pipeline tiền xử lý và huấn luyện**
 
-Trong notebook, Ngọc Lan sử dụng `Pipeline` và `ColumnTransformer` của thư viện scikit-learn để kết hợp các bước tiền xử lý với Random Forest.
+Ngọc Lan sử dụng `Pipeline` kết hợp `ColumnTransformer` của thư viện scikit-learn nhằm đặt các bước tiền xử lý và mô hình Random Forest trong cùng một quy trình.
 
-Đối với các đặc trưng số, giá trị thiếu được xử lý bằng `SimpleImputer(strategy="median")`.
+Đối với biến số, Pipeline sử dụng `SimpleImputer(strategy="median")` để xử lý giá trị thiếu nếu phát sinh. Đối với biến phân loại `customer_state`, dữ liệu được xử lý bằng `SimpleImputer(strategy="most_frequent")`, sau đó mã hóa bằng `OneHotEncoder(handle_unknown="ignore", sparse_output=False)`.
 
-Đối với biến phân loại, nhóm sử dụng `SimpleImputer(strategy="most_frequent")`, sau đó mã hóa bằng `OneHotEncoder(handle_unknown="ignore")`.
+Toàn bộ bộ tiền xử lý và Random Forest được fit bằng Train. Khi dự đoán trên Validation, Pipeline chỉ thực hiện biến đổi theo các tham số đã học từ Train, không fit lại trên Validation. Cách triển khai này giúp thống nhất xử lý đặc trưng và hạn chế rò rỉ dữ liệu giữa các tập.
 
-Quá trình tiền xử lý được học từ tập Train thông qua Pipeline. Khi đánh giá trên Validation, nhóm chỉ sử dụng mô hình và các bước tiền xử lý đã được huấn luyện, không fit lại trên Validation.
+**d. Thiết lập tham số Random Forest**
 
-Cách thực hiện này giúp giảm nguy cơ rò rỉ thông tin giữa các tập dữ liệu.
+Các tham số chính của mô hình được thể hiện ở bảng sau:
 
-**d. Thiết lập cấu hình Random Forest**
-
-Các tham số được sử dụng trong thực nghiệm gồm:
-
-| Tham số | Giá trị | Mục đích |
+| Tham số | Giá trị | Vai trò |
 |---|---|---|
 | `n_estimators` | 200 | Sử dụng 200 cây quyết định |
-| `class_weight` | `balanced_subsample` | Điều chỉnh trọng số các lớp theo từng mẫu bootstrap |
+| `min_samples_leaf` | 2, 5, 10 | Khảo sát số mẫu tối thiểu tại nút lá |
+| `class_weight` | `balanced_subsample` | Điều chỉnh trọng số lớp trên từng mẫu bootstrap |
 | `random_state` | 42 | Cố định yếu tố ngẫu nhiên để hỗ trợ tái lập |
-| `min_samples_leaf` | 2, 5, 10 | So sánh ảnh hưởng của số mẫu tối thiểu tại nút lá |
+| `n_jobs` | -1 | Cho phép sử dụng các lõi xử lý sẵn có |
 
-Tham số `n_estimators=200` được giữ cố định trong ba cấu hình thử nghiệm. Nhóm sử dụng `class_weight="balanced_subsample"` nhằm điều chỉnh trọng số giữa hai lớp trong điều kiện dữ liệu mất cân bằng.
+Nhóm giữ nguyên `n_estimators=200`, `class_weight="balanced_subsample"` và `random_state=42` trong cả ba cấu hình. Chỉ thay đổi `min_samples_leaf` để xem xét ảnh hưởng của độ phức tạp cây đến khả năng xếp hạng nguy cơ giao trễ. Giá trị `min_samples_leaf` lớn hơn có thể giúp hạn chế mô hình học quá chi tiết các mẫu Train, nhưng cần kiểm chứng bằng kết quả Validation.
 
-Tham số `random_state=42` được sử dụng để kiểm soát yếu tố ngẫu nhiên trong quá trình huấn luyện.
+**e. Lựa chọn cấu hình bằng Average Precision trên Validation**
 
-Đối với `min_samples_leaf`, nhóm thử nghiệm ba giá trị 2, 5 và 10. Tham số này quy định số mẫu tối thiểu tại một nút lá, qua đó ảnh hưởng đến độ phức tạp của cây quyết định.
-
-**e. Kết quả lựa chọn cấu hình bằng Validation**
-
-Sau khi huấn luyện ba cấu hình trên cùng tập Train, nhóm tính Average Precision (AP) trên Validation để lựa chọn mô hình.
+Sau khi huấn luyện ba cấu hình trên Train, nhóm tính Average Precision (AP) trên cùng tập Validation để lựa chọn cấu hình Random Forest. AP được tính bằng hàm `average_precision_score` của scikit-learn.
 
 | `min_samples_leaf` | AP Validation |
 |---|---:|
-| 2 | 0,055444 |
-| 5 | 0,058271 |
-| 10 | **0,067137** |
+| 2 | 0,055490 |
+| 5 | 0,059485 |
+| 10 | **0,064839** |
 
-*Nguồn: Kết quả chạy thực tế notebook 02 – Ngọc Lan.*
+*Nguồn: Output thực nghiệm trong notebook `02_NGOC_LAN_chuong_2.ipynb`, tập Validation.*
 
-Kết quả cho thấy `min_samples_leaf=10` đạt AP Validation cao nhất trong ba cấu hình đã thử.
+![So sánh Average Precision theo min_samples_leaf của Random Forest](../figures/rf_ap_min_samples_leaf_validation.png)
 
-Vì vậy, nhóm lựa chọn Random Forest với 200 cây và `min_samples_leaf=10` làm mô hình chính để tiếp tục đánh giá.
+*Hình 2.4. So sánh AP Validation của ba cấu hình Random Forest. Nguồn: Notebook 02 – Ngọc Lan.*
 
-Việc lựa chọn này chỉ phản ánh cấu hình tốt nhất trong phạm vi ba giá trị đã thử nghiệm, không có nghĩa đây là cấu hình tối ưu trong mọi trường hợp.
+Kết quả cho thấy AP tăng từ 0,055490 lên 0,064839 trong ba cấu hình khảo sát. Trong đó, cấu hình `min_samples_leaf=10` đạt AP cao nhất và được lựa chọn để đánh giá tiếp. Kết luận này chỉ đúng trong phạm vi ba cấu hình đã thử, không có nghĩa `min_samples_leaf=10` luôn là lựa chọn tối ưu cho mọi bộ dữ liệu.
 
-**f. Lưu mô hình và bàn giao**
+**f. Lưu mô hình và sản phẩm bàn giao**
 
-Sau khi hoàn thành huấn luyện và đánh giá Validation, Ngọc Lan lưu lại ba tệp:
+Sau quá trình huấn luyện, nhóm lưu Pipeline Random Forest và các kết quả cần thiết để Chương 4 tiếp nhận:
 
-- `models/ngoc_lan_random_forest.joblib`: Pipeline Random Forest đã huấn luyện.
-- `data/processed/rf_val_predictions.csv`: Mã đơn hàng, nhãn thực tế và xác suất dự đoán trên Validation.
-- `data/processed/rf_metadata.json`: Thông tin cấu hình, đặc trưng, split và kết quả Validation.
+- `models/ngoc_lan_random_forest.joblib`: Pipeline gồm bộ tiền xử lý và Random Forest đã huấn luyện.
+- `data/processed/rf_val_predictions.csv`: `order_id`, nhãn thực tế và xác suất dự đoán trên Validation.
+- `data/processed/rf_metadata.json`: Thông tin cấu hình mô hình, danh sách đặc trưng, `split_id`, ngưỡng và kết quả Validation.
 
-Mô hình đã được kiểm tra nạp lại trên máy huấn luyện và tái lập xác suất Validation với sai lệch lớn nhất khoảng `2,22 × 10⁻¹⁶`.
-
-Kết quả kiểm tra này xác nhận khả năng tái lập cục bộ của artifact. Việc bàn giao và xác nhận độc lập của Trúc Chi là bước nghiệm thu tiếp theo.
+Notebook đã kiểm tra việc nạp lại Pipeline và tái lập xác suất trên Validation. Sai lệch lớn nhất ghi nhận khoảng `2,22 × 10⁻¹⁶`, thấp hơn dung sai kiểm tra `10⁻¹²`; bước kiểm tra cục bộ đạt PASS. Kết quả này chứng minh mô hình có thể tái lập trong môi trường đã chạy, nhưng không tự thay thế cho việc xác nhận tiếp nhận và kiểm tra độc lập của Trúc Chi.
 
 ### 2.3.6. Nhận xét và giới hạn phương pháp
 
-Qua quá trình thực nghiệm, Random Forest đã được huấn luyện thành công trên tập Train chung, sử dụng đúng năm đặc trưng và lựa chọn cấu hình theo AP Validation.
+Quá trình thực nghiệm cho thấy Random Forest có thể được xây dựng trên năm đặc trưng hợp lệ tại thời điểm phê duyệt đơn và đánh giá theo một giao thức chia dữ liệu thống nhất. Việc ghép tiền xử lý với bộ phân loại trong Pipeline giúp giảm nguy cơ sai lệch giữa quá trình huấn luyện và dự đoán.
 
-Việc đặt tiền xử lý và bộ phân loại trong cùng Pipeline giúp thống nhất cách xử lý dữ liệu khi huấn luyện, đánh giá và nạp lại mô hình.
+Tuy nhiên, chỉ sử dụng năm đặc trưng khiến lượng thông tin mà mô hình khai thác còn hạn chế. Tập Validation có tỷ lệ đơn giao trễ thấp, vì vậy Accuracy đơn thuần không phản ánh đầy đủ chất lượng phát hiện lớp trễ. Nhóm cần xem xét đồng thời AP, Precision, Recall, F1-score, Confusion Matrix và Top-K.
 
-Tuy nhiên, chất lượng của Random Forest vẫn phụ thuộc vào khả năng biểu diễn thông tin của năm đặc trưng đầu vào. Ngoài ra, dữ liệu giao hàng trễ có sự mất cân bằng giữa hai lớp nên cần đánh giá thêm Precision, Recall, F1-score, số cảnh báo sai và Top-K.
-
-Kết quả đánh giá chi tiết của Random Forest được trình bày tại mục 2.4. Việc so sánh chính thức giữa Dummy, Random Forest và MLP sẽ do Trúc Chi tích hợp trên Validation, trước khi Vĩnh Chi thực hiện đánh giá độc lập trên Test.
+Chương 2 trình bày thực nghiệm Random Forest trên Validation. Trúc Chi tiếp nhận kết quả để so sánh với Dummy Classifier và MLP trong Chương 4; Vĩnh Chi thực hiện đánh giá độc lập trên Test ở Chương 5. Những kết quả thuộc các tập dữ liệu khác nhau không được dùng thay thế cho nhau.
 
 **Nguồn tham khảo:**
 
 - Breiman, L. (2001). *Random Forests*. https://doi.org/10.1023/A:1010933404324
-- Scikit-learn – DummyClassifier: https://scikit-learn.org/stable/modules/generated/sklearn.dummy.DummyClassifier.html
-- Scikit-learn – Ensemble Methods: https://scikit-learn.org/stable/modules/ensemble.html
-- Scikit-learn – Neural Network Models: https://scikit-learn.org/stable/modules/neural_networks_supervised.html
+- [Scikit-learn – Ensemble Methods](https://scikit-learn.org/stable/modules/ensemble.html)
 - [Giao thức thực nghiệm GR02](../../docs/EXPERIMENT_PROTOCOL.md)
-- [Notebook thực nghiệm Random Forest – Ngọc Lan](../../notebooks/02_NGOC_LAN_chuong_2.ipynb)
+- [Notebook 02 – Ngọc Lan](../../notebooks/02_NGOC_LAN_chuong_2.ipynb)
 
 ## 2.4 Độ đo cho dữ liệu mất cân bằng
 
 ### 2.4.1. Dữ liệu mất cân bằng trong bài toán phân loại
 
-Dữ liệu mất cân bằng (Imbalanced Data) xảy ra khi số lượng mẫu giữa các lớp có sự chênh lệch đáng kể. Trong bài toán dự đoán giao hàng trễ, số đơn giao trễ thường ít hơn số đơn giao đúng hạn.
+Dữ liệu mất cân bằng (Imbalanced Data) là trường hợp số lượng mẫu giữa các lớp có sự chênh lệch lớn. Trên tập Validation của đồ án Olist, trong 12.551 đơn hàng có 539 đơn giao trễ và 12.012 đơn không giao trễ. Như vậy, tỷ lệ đơn giao trễ là khoảng 4,29%.
 
-Đối với tập Validation được nhóm sử dụng, có tổng cộng 12.551 đơn hàng, trong đó 539 đơn giao trễ và 12.012 đơn không giao trễ. Tỷ lệ đơn giao trễ chiếm khoảng 4,29%.
-
-Sự mất cân bằng này khiến việc chỉ sử dụng Accuracy để đánh giá mô hình có thể gây hiểu nhầm. Ví dụ, một mô hình luôn dự đoán tất cả đơn hàng không trễ vẫn có Accuracy cao nhưng không phát hiện được đơn giao trễ nào.
-
-Vì vậy, nhóm lựa chọn các độ đo phù hợp hơn gồm Precision, Recall, F1-score, Average Precision (AP), False Positive (FP) và Top-K để đánh giá Random Forest.
+Nếu một mô hình luôn dự đoán đơn không trễ, Accuracy vẫn có thể đạt khoảng 95,71% nhưng Recall của lớp trễ bằng 0. Do đó, nhóm ưu tiên các chỉ số thể hiện trực tiếp khả năng phát hiện đơn giao trễ và chất lượng cảnh báo, gồm Precision, Recall, F1-score, AP, False Positive và Top-K.
 
 ### 2.4.2. Ma trận nhầm lẫn (Confusion Matrix)
 
-Confusion Matrix được sử dụng để so sánh kết quả dự đoán của mô hình với nhãn thực tế.
+Ma trận nhầm lẫn (Confusion Matrix) dùng để đối chiếu nhãn thực tế với nhãn do mô hình dự đoán. Trong bài toán này, lớp dương (`is_late=1`) là đơn giao trễ và lớp âm (`is_late=0`) là đơn không trễ.
 
-Trong bài toán của nhóm, lớp dương (Positive) là đơn giao trễ và lớp âm (Negative) là đơn không giao trễ.
-
-Bốn trường hợp của ma trận nhầm lẫn gồm:
-
-- **True Positive (TP):** Đơn thực tế giao trễ và được mô hình dự đoán giao trễ.
+- **True Positive (TP):** Đơn thực tế giao trễ và được dự đoán giao trễ.
 - **True Negative (TN):** Đơn thực tế không trễ và được dự đoán đúng.
 - **False Positive (FP):** Đơn thực tế không trễ nhưng bị cảnh báo giao trễ.
 - **False Negative (FN):** Đơn thực tế giao trễ nhưng mô hình không phát hiện được.
 
-**Bảng 2.3. Confusion Matrix của Random Forest trên Validation**
+**Bảng 2.3. Ma trận nhầm lẫn của Random Forest trên Validation, ngưỡng 0,25**
 
 | Nhãn thực tế | Dự đoán không trễ (0) | Dự đoán giao trễ (1) |
 |---|---:|---:|
-| Không giao trễ (0) | TN = 8.822 | FP = 3.190 |
+| Không giao trễ (0) | TN = 8.730 | FP = 3.282 |
 | Giao trễ (1) | FN = 317 | TP = 222 |
 
-*Nguồn: Kết quả chạy thực tế Random Forest trên tập Validation trong notebook 02.*
+*Nguồn: Output Random Forest trên tập Validation, Notebook 02 – Ngọc Lan.*
 
-Từ bảng trên, mô hình nhận diện đúng 222 đơn giao trễ nhưng bỏ sót 317 đơn giao trễ. Đồng thời, có 3.190 đơn thực tế không trễ bị mô hình cảnh báo sai.
+![Ma trận nhầm lẫn Random Forest trên tập Validation](../figures/rf_confusion_matrix_validation.png)
 
-Tổng số mẫu trong Confusion Matrix là 12.551, khớp với quy mô của tập Validation.
+*Hình 2.5. Confusion Matrix của Random Forest trên Validation tại ngưỡng 0,25. Nguồn: Notebook 02 – Ngọc Lan.*
 
-Kết quả này cho thấy Random Forest có khả năng nhận diện một phần đơn hàng giao trễ, nhưng vẫn tạo ra số lượng cảnh báo sai đáng kể.
+Từ 539 đơn thực tế giao trễ, Random Forest phát hiện đúng 222 đơn và bỏ sót 317 đơn. Trong số 12.012 đơn không trễ, mô hình xác định đúng 8.730 đơn nhưng cảnh báo sai 3.282 đơn. Tổng bốn ô bằng 12.551, đúng với số mẫu Validation.
+
+Số cảnh báo sai lớn cho thấy khi sử dụng ngưỡng 0,25, mô hình chưa phù hợp để tự động kích hoạt can thiệp cho mọi đơn được cảnh báo. Cần đối chiếu thêm với Precision, Recall và kết quả Top-K nhằm cân nhắc hiệu quả vận hành.
 
 ### 2.4.3. Precision, Recall và F1-score
 
 **a. Precision**
 
-Precision thể hiện tỷ lệ dự đoán giao trễ đúng trong tổng số đơn hàng được mô hình cảnh báo giao trễ.
-
-Công thức:
+Precision cho biết tỷ lệ đơn giao trễ thực sự trong tổng số đơn được mô hình dự đoán giao trễ:
 
 `Precision = TP / (TP + FP)`
 
-Với kết quả Random Forest:
+Với kết quả Validation:
 
-`Precision = 222 / (222 + 3190) = 0,065064`
+`Precision = 222 / (222 + 3282) = 0,063356 ≈ 6,34%`
 
-Precision đạt khoảng **6,51%**.
-
-Điều này có nghĩa là trong những đơn được mô hình cảnh báo giao trễ, chỉ khoảng 6,51% thực sự giao trễ.
-
-Kết quả Precision thấp cho thấy mô hình còn tạo ra nhiều cảnh báo sai, gây hạn chế nếu áp dụng trực tiếp vào quy trình vận hành.
+Như vậy, trong 3.504 đơn được cảnh báo giao trễ, chỉ có 222 đơn thực tế giao trễ. Precision thấp phản ánh số lượng cảnh báo sai còn cao.
 
 **b. Recall**
 
-Recall thể hiện tỷ lệ đơn giao trễ được phát hiện đúng trong tổng số đơn thực tế giao trễ.
-
-Công thức:
+Recall thể hiện tỷ lệ đơn giao trễ thực tế được phát hiện đúng:
 
 `Recall = TP / (TP + FN)`
 
-Với kết quả thực nghiệm:
+Kết quả:
 
-`Recall = 222 / (222 + 317) = 0,411874`
+`Recall = 222 / (222 + 317) = 0,411874 ≈ 41,19%`
 
-Recall đạt khoảng **41,19%**.
-
-Điều này cho thấy Random Forest phát hiện được khoảng 41,19% số đơn giao trễ thực tế trong tập Validation, đồng thời vẫn bỏ sót khoảng 58,81%.
+Mô hình nhận diện được khoảng 41,19% đơn trễ trên Validation nhưng vẫn bỏ sót khoảng 58,81%. Đây là hạn chế đáng chú ý nếu mục tiêu vận hành là phát hiện sớm phần lớn các đơn có nguy cơ trễ.
 
 **c. F1-score**
 
-F1-score là trung bình điều hòa của Precision và Recall, phản ánh sự cân bằng giữa hai chỉ số.
-
-Công thức:
+F1-score là trung bình điều hòa của Precision và Recall, giúp xem xét đồng thời chất lượng cảnh báo và khả năng phát hiện lớp trễ:
 
 `F1 = 2 × Precision × Recall / (Precision + Recall)`
 
-Kết quả mô hình:
-
-`F1-score = 0,112377`
-
-Giá trị F1-score cho thấy hiệu quả kết hợp giữa khả năng cảnh báo chính xác và khả năng phát hiện đơn trễ vẫn còn hạn chế.
-
-Nguyên nhân chủ yếu là Precision thấp, mặc dù Recall đã nhận diện được một phần các đơn thuộc lớp giao trễ.
+Tại ngưỡng 0,25, Random Forest đạt `F1-score = 0,109819`. Giá trị này còn thấp, chủ yếu do Precision chỉ khoảng 6,34%, dù Recall đạt 41,19%.
 
 ### 2.4.4. Precision–Recall Curve và Average Precision
 
-Precision–Recall Curve (PR Curve) thể hiện mối quan hệ giữa Precision và Recall khi thay đổi ngưỡng phân loại.
+Precision–Recall Curve (PR Curve) thể hiện sự thay đổi giữa Precision và Recall tại nhiều ngưỡng dự đoán khác nhau. Trong dữ liệu mất cân bằng, PR Curve giúp theo dõi trực tiếp chất lượng phát hiện lớp dương thay vì chỉ dựa vào Accuracy.
 
-Đối với bài toán có dữ liệu mất cân bằng, PR Curve giúp quan sát trực tiếp khả năng phát hiện lớp dương và sự đánh đổi giữa số cảnh báo đúng với số cảnh báo sai.
+Average Precision (AP) là chỉ số tổng hợp chất lượng xếp hạng theo đường PR. Trong notebook, nhóm sử dụng hàm `average_precision_score` của scikit-learn; chỉ số này không nhất thiết trùng với diện tích dưới đường PR khi tính bằng phép nội suy hình thang.
 
-Average Precision (AP) là chỉ số tổng hợp chất lượng xếp hạng dựa trên đường Precision–Recall. Theo cách tính của scikit-learn, AP được xác định từ tổng có trọng số của các giá trị Precision tương ứng với mức tăng Recall.
+Sau khi khảo sát ba cấu hình, Random Forest được lựa chọn với `min_samples_leaf=10` và đạt **AP Validation = 0,064839**. Tỷ lệ đơn trễ trên Validation là `539 / 12.551 ≈ 0,042945`, được dùng làm mức tham chiếu cho mô hình dự đoán xác suất không đổi theo chiến lược `prior`.
 
-Cần phân biệt AP với diện tích PR-AUC tính bằng phương pháp hình thang, vì hai cách tính có thể cho kết quả khác nhau.
+![Đường cong Precision Recall của Random Forest trên Validation](../figures/rf_pr_validation.png)
 
-Trong thực nghiệm, nhóm sử dụng `average_precision_score` của scikit-learn để đánh giá và lựa chọn cấu hình Random Forest.
+*Hình 2.6. Precision–Recall Curve của Random Forest trên tập Validation. Nguồn: Notebook 02 – Ngọc Lan.*
 
-Sau khi huấn luyện ba cấu hình với `min_samples_leaf` lần lượt bằng 2, 5 và 10, kết quả AP Validation như sau:
-
-| `min_samples_leaf` | AP Validation |
-|---|---:|
-| 2 | 0,055444 |
-| 5 | 0,058271 |
-| 10 | **0,067137** |
-
-Cấu hình `min_samples_leaf=10` đạt AP cao nhất trong ba cấu hình đã thử nên được nhóm lựa chọn để tiếp tục đánh giá.
-
-Kết quả AP = 0,067137 phản ánh khả năng xếp hạng nguy cơ giao hàng trễ của mô hình trên tập Validation. Tuy nhiên, chỉ số này chưa đủ để kết luận mô hình có thể triển khai hiệu quả trong thực tế mà cần xem xét thêm Precision, Recall và chi phí cảnh báo sai.
+Biểu đồ cho thấy Precision và Recall có sự đánh đổi khi thay đổi ngưỡng. Kết quả AP cao hơn tỷ lệ trễ nền cho thấy Random Forest có khả năng xếp hạng nguy cơ tốt hơn mức tham chiếu; tuy nhiên AP tuyệt đối còn thấp. Vì vậy, kết quả này chưa đủ để kết luận mô hình sẵn sàng ứng dụng tự động trong thực tế.
 
 ### 2.4.5. False Positive và đánh giá Top-K
 
-**a. False Positive**
+**a. False Positive và chi phí cảnh báo sai**
 
-False Positive (FP) là trường hợp mô hình dự đoán một đơn hàng có nguy cơ giao trễ nhưng thực tế đơn hàng được giao đúng hạn.
+False Positive là các đơn không giao trễ nhưng bị mô hình cảnh báo là giao trễ. Trong quy trình vận hành, nếu nhân viên phải kiểm tra thủ công những đơn được cảnh báo, FP có thể làm tăng khối lượng công việc mà không mang lại lợi ích tương ứng.
 
-Trong ứng dụng thực tế, cảnh báo sai có thể khiến doanh nghiệp phải dành nguồn lực kiểm tra những đơn hàng không thực sự cần can thiệp.
-
-Với ngưỡng phân loại 0,25, Random Forest tạo ra:
-
-- 222 cảnh báo đúng (TP).
-- 3.190 cảnh báo sai (FP).
-- Tổng cộng 3.412 đơn được cảnh báo có nguy cơ giao trễ.
-
-Như vậy, phần lớn các cảnh báo tại ngưỡng này không chính xác. Nếu doanh nghiệp kiểm tra tất cả 3.412 đơn được cảnh báo, khối lượng xử lý có thể lớn so với số đơn giao trễ thực sự được phát hiện.
-
-Tuy nhiên, việc tăng ngưỡng để giảm FP có thể khiến mô hình bỏ sót thêm đơn giao trễ. Do đó, lựa chọn ngưỡng cần xem xét sự đánh đổi giữa Precision và Recall, thay vì chỉ tập trung giảm cảnh báo sai.
+Tại ngưỡng 0,25 trên Validation, Random Forest phát ra **3.504 cảnh báo**, trong đó có **222 cảnh báo đúng (TP)** và **3.282 cảnh báo sai (FP)**. Ngưỡng thấp hơn thường có thể giúp tăng Recall, nhưng cũng có thể làm tăng FP. Ngược lại, tăng ngưỡng có thể giảm số cảnh báo sai nhưng làm bỏ sót thêm đơn trễ.
 
 **b. Đánh giá Top-K**
 
-Top-K là phương pháp sắp xếp đơn hàng theo xác suất giao trễ dự đoán từ cao xuống thấp, sau đó lựa chọn K đơn đứng đầu để ưu tiên theo dõi.
+Top-K được sử dụng để mô phỏng trường hợp doanh nghiệp chỉ có khả năng kiểm tra một số lượng đơn hàng nhất định. Các đơn được xếp theo xác suất giao trễ từ cao xuống thấp; sau đó chọn K đơn đứng đầu.
 
-Các chỉ số được sử dụng gồm:
+`Precision@K = TP@K / K`
 
-`Precision@K = Số đơn giao trễ thực tế trong Top-K / K`
+`Recall@K = TP@K / Tổng số đơn giao trễ thực tế`
 
-`Recall@K = Số đơn giao trễ thực tế trong Top-K / Tổng số đơn giao trễ`
-
-**Bảng 2.4. Kết quả đánh giá Top-K của Random Forest trên Validation**
+**Bảng 2.4. Kết quả Top-K của Random Forest trên Validation**
 
 | K | TP@K | FP@K | Precision@K | Recall@K |
 |---|---:|---:|---:|---:|
 | 50 | 9 | 41 | 18,00% | 1,67% |
-| 100 | 14 | 86 | 14,00% | 2,60% |
-| 200 | 27 | 173 | 13,50% | 5,01% |
+| 100 | 12 | 88 | 12,00% | 2,23% |
+| 200 | 22 | 178 | 11,00% | 4,08% |
 
-*Nguồn: Kết quả chạy thực tế Random Forest trên tập Validation trong notebook 02.*
+*Nguồn: Output Top-K trên tập Validation, Notebook 02 – Ngọc Lan.*
 
-Kết quả cho thấy khi lựa chọn 50 đơn hàng có điểm nguy cơ cao nhất, mô hình phát hiện đúng 9 đơn giao trễ, đạt Precision@50 = 18%.
+![Biểu đồ Precision theo Top K Random Forest trên Validation](../figures/rf_precision_at_k_validation.png)
 
-Khi mở rộng danh sách lên 100 và 200 đơn, số đơn giao trễ được phát hiện tăng lên lần lượt là 14 và 27. Tuy nhiên, Precision@K giảm tương ứng.
+*Hình 2.7. Precision@K của Random Forest trên Validation tại K = 50, 100 và 200. Nguồn: Notebook 02 – Ngọc Lan.*
 
-Điều này cho thấy việc mở rộng số lượng đơn ưu tiên có thể giúp phát hiện thêm đơn trễ nhưng đồng thời làm tăng số cảnh báo sai.
+Ở Top-50, mô hình xác định đúng 9 đơn trễ, đạt Precision@50 = 18%. Khi mở rộng đến Top-100 và Top-200, số đơn trễ phát hiện được lần lượt là 12 và 22, trong khi Precision@K giảm tương ứng còn 12% và 11%.
 
-Top-K có thể là một hướng hỗ trợ vận hành trong trường hợp doanh nghiệp chỉ có khả năng kiểm tra một số lượng đơn hàng giới hạn. Tuy nhiên, khả năng áp dụng cần được đánh giá thêm trên dữ liệu độc lập.
+Kết quả cho thấy việc mở rộng danh sách ưu tiên giúp phát hiện thêm đơn trễ nhưng cũng làm tăng số đơn không trễ cần kiểm tra. Vì vậy, Top-K phù hợp để minh họa bài toán phân bổ nguồn lực giám sát, song chưa chứng minh được hiệu quả vận hành nếu chưa có dữ liệu chi phí và thử nghiệm can thiệp thực tế.
 
 ### 2.4.6. Kết quả đánh giá tổng hợp Random Forest trên Validation
 
-Sau quá trình huấn luyện và lựa chọn cấu hình, nhóm sử dụng Random Forest với các tham số:
+Sau quá trình huấn luyện và lựa chọn cấu hình, Random Forest được chốt với `n_estimators=200`, `min_samples_leaf=10`, `class_weight="balanced_subsample"` và `random_state=42`.
 
-- `n_estimators=200`
-- `min_samples_leaf=10`
-- `class_weight="balanced_subsample"`
-- `random_state=42`
-
-Theo giao thức thực nghiệm trong `src/experiment.py`, nhóm thử nghiệm 17 ngưỡng phân loại từ 0,10 đến 0,90 với bước tăng 0,05 trên tập Validation.
-
-Ngưỡng được lựa chọn dựa trên F1-score cao nhất. Trường hợp nhiều ngưỡng có cùng F1-score, nhóm ưu tiên ngưỡng có số False Positive thấp hơn.
-
-Kết quả thực nghiệm cho thấy ngưỡng 0,25 được lựa chọn cho Random Forest trên Validation.
+Nhóm kiểm tra 17 ngưỡng từ 0,10 đến 0,90 với bước 0,05 trên Validation. Ngưỡng lựa chọn là **0,25**, dựa trên F1-score cao nhất trong phạm vi khảo sát; khi cần phân định, quy trình ưu tiên ít cảnh báo sai hơn. Việc lựa chọn ngưỡng không sử dụng Test.
 
 **Bảng 2.5. Tổng hợp kết quả Random Forest trên Validation**
 
@@ -593,65 +514,50 @@ Kết quả thực nghiệm cho thấy ngưỡng 0,25 được lựa chọn cho 
 |---|---:|
 | Số đơn Validation | 12.551 |
 | Số đơn giao trễ thực tế | 539 |
-| AP | 0,067137 |
-| Precision | 0,065064 |
+| AP | **0,064839** |
+| Precision | 0,063356 |
 | Recall | 0,411874 |
-| F1-score | 0,112377 |
+| F1-score | 0,109819 |
 | Threshold | 0,25 |
 | TP | 222 |
-| FP | 3.190 |
+| FP | 3.282 |
 | FN | 317 |
-| TN | 8.822 |
+| TN | 8.730 |
 | Precision@50 | 0,180 |
-| Precision@100 | 0,140 |
-| Precision@200 | 0,135 |
+| Precision@100 | 0,120 |
+| Precision@200 | 0,110 |
 
-*Nguồn: Notebook 02 – Ngọc Lan, kết quả đánh giá trên Validation; split_id = `72c64fdd7b6de725a531`.*
+*Nguồn: Notebook 02 – Ngọc Lan; tập Validation, split_id = `72c64fdd7b6de725a531`.*
 
-Các kết quả cho thấy Random Forest có khả năng nhận diện một phần các đơn hàng giao trễ, nhưng hiệu quả phân loại tại ngưỡng lựa chọn chưa cao.
-
-Đặc biệt, Precision = 6,51% và FP = 3.190 cho thấy số lượng cảnh báo sai là vấn đề đáng chú ý nếu sử dụng mô hình để hỗ trợ nhân viên giám sát đơn hàng.
-
-Ngược lại, các kết quả Top-K cho thấy việc lựa chọn một danh sách nhỏ theo điểm nguy cơ có thể mang lại tỷ lệ cảnh báo đúng cao hơn so với việc kiểm tra tất cả các đơn vượt ngưỡng 0,25.
+Kết quả cho thấy Random Forest có khả năng phát hiện một phần các đơn giao trễ nhưng chưa có độ chính xác cảnh báo cao: Precision chỉ khoảng 6,34% và số cảnh báo sai lên đến 3.282 tại ngưỡng được lựa chọn. Trong khi đó, Top-K có Precision cao hơn khi ưu tiên một danh sách đơn hàng ngắn, nhưng chỉ bao phủ một tỷ lệ nhỏ trong tổng số đơn trễ.
 
 ### 2.4.7. So sánh với Dummy Classifier và hạn chế thực tế
 
-Trong bài toán này, Dummy Classifier được sử dụng làm mô hình tham chiếu.
+Dummy Classifier đóng vai trò mô hình tham chiếu (baseline). Với chiến lược `prior`, mô hình cho cùng xác suất dự đoán cho mọi đơn hàng, nên AP trên Validation xấp xỉ tỷ lệ giao trễ thực tế của tập này là **0,042945**.
 
-Với chiến lược dự đoán xác suất không đổi theo tỷ lệ lớp trong Train (`strategy="prior"`), AP tham chiếu trên Validation bằng tỷ lệ lớp giao trễ của tập này, xấp xỉ 0,042945.
+Random Forest đạt **AP = 0,064839**, cao hơn mức tham chiếu khoảng **0,021894 điểm AP** (tương đương khoảng 2,19 điểm phần trăm). Kết quả cho thấy RF đã khai thác được một phần thông tin có ích để xếp hạng nguy cơ so với mô hình dự đoán xác suất không đổi.
 
-Trong khi đó, Random Forest đạt AP = 0,067137, cao hơn mức tham chiếu khoảng 0,024192.
+Tuy nhiên, Random Forest vẫn có những hạn chế chính:
 
-Kết quả cho thấy Random Forest đã học được một phần thông tin có ích để xếp hạng nguy cơ giao trễ thay vì đưa ra xác suất giống nhau cho mọi đơn hàng.
-
-Tuy nhiên, đây mới là so sánh với mức AP tham chiếu của Dummy theo chiến lược `prior`. Kết quả so sánh chính thức giữa Dummy, Random Forest và MLP cần được đối chiếu với các mô hình thực tế do Trúc Chi tích hợp trên cùng Validation.
-
-**Hạn chế của Random Forest**
-
-Thứ nhất, số lượng cảnh báo sai vẫn cao. Tại ngưỡng 0,25, mô hình đưa ra 3.190 cảnh báo sai, gây khó khăn nếu doanh nghiệp phải kiểm tra toàn bộ các đơn được dự đoán có nguy cơ giao trễ.
-
-Thứ hai, Recall đạt 41,19%, nghĩa là mô hình vẫn bỏ sót hơn một nửa số đơn thực tế giao trễ. Vì vậy, không thể sử dụng kết quả này như một hệ thống cảnh báo đầy đủ.
-
-Thứ ba, mô hình chỉ sử dụng năm đặc trưng đầu vào đã được nhóm kiểm tra về thời điểm xuất hiện. Cách tiếp cận này giúp hạn chế rò rỉ dữ liệu nhưng cũng giới hạn lượng thông tin có thể sử dụng để dự đoán.
-
-Thứ tư, dữ liệu nghiên cứu thuộc giai đoạn 2016–2018 tại Brazil và chỉ bao gồm những đơn đủ điều kiện xác định nhãn. Vì vậy, kết quả chưa thể khái quát trực tiếp cho mọi đơn hàng hoặc các hệ thống thương mại điện tử hiện nay.
+- **Cảnh báo sai còn nhiều:** Với ngưỡng 0,25, có 3.282 đơn thực tế không trễ bị cảnh báo sai.
+- **Bỏ sót đơn trễ:** Recall đạt khoảng 41,19%, đồng nghĩa gần 58,81% đơn giao trễ thực tế không được phát hiện ở ngưỡng này.
+- **Thông tin đầu vào giới hạn:** Năm đặc trưng hợp lệ tại `order_approved_at` giúp hạn chế rò rỉ dữ liệu nhưng có thể chưa đủ để phản ánh đầy đủ các nguyên nhân giao hàng trễ.
+- **Giới hạn về dữ liệu:** Bộ Olist phản ánh giao dịch tại Brazil giai đoạn 2016–2018 và tập mẫu được lựa chọn theo điều kiện tạo nhãn; kết quả không thể tự động khái quát sang mọi nền tảng thương mại điện tử.
 
 **Kết luận**
 
-Random Forest đã hoàn thành quá trình huấn luyện và đánh giá trên tập Validation theo giao thức chung của nhóm.
+Random Forest đã hoàn thành huấn luyện trên Train và lựa chọn cấu hình, ngưỡng phân loại trên Validation theo giao thức chung. Bốn hình trực quan hóa gồm so sánh AP theo cấu hình, Confusion Matrix, Precision–Recall Curve và Precision@K giúp làm rõ hiệu quả dự đoán và các giới hạn của mô hình.
 
-Mô hình đạt AP = 0,067137, cao hơn mức tham chiếu Dummy xấp xỉ 0,042945 nhưng vẫn còn hạn chế về Precision, Recall và số cảnh báo sai.
+Mặc dù AP cao hơn mức tham chiếu Dummy, độ chính xác cảnh báo thấp và số FP lớn cho thấy mô hình phù hợp hơn với mục đích nghiên cứu, so sánh phương pháp và thử nghiệm danh sách ưu tiên, chưa đủ căn cứ để triển khai cảnh báo tự động.
 
-Vì vậy, kết quả hiện tại phù hợp với mục tiêu nghiên cứu, đánh giá và thử nghiệm khả năng hỗ trợ ưu tiên đơn hàng, chưa đủ cơ sở để khẳng định mô hình sẵn sàng triển khai thực tế.
-
-Toàn bộ số liệu trình bày trong mục này là kết quả trên Validation. Việc đánh giá cuối cùng trên tập Test được thực hiện độc lập bởi Vĩnh Chi trong Chương 5.
+Kết quả trên đây chỉ thuộc **Validation**. Việc so sánh chính thức giữa Dummy, Random Forest và MLP do Trúc Chi tích hợp ở Chương 4, còn Vĩnh Chi đánh giá độc lập trên **Test** ở Chương 5. Kết quả Validation và Test được báo cáo riêng, không thay thế cho nhau.
 
 **Nguồn tham khảo:**
 
 - [Scikit-learn – Precision, Recall và F1-score](https://scikit-learn.org/stable/modules/model_evaluation.html)
 - [Scikit-learn – Average Precision](https://scikit-learn.org/stable/modules/generated/sklearn.metrics.average_precision_score.html)
 - [Scikit-learn – DummyClassifier](https://scikit-learn.org/stable/modules/generated/sklearn.dummy.DummyClassifier.html)
-- [Notebook thực nghiệm RF – Ngọc Lan](../../notebooks/02_NGOC_LAN_chuong_2.ipynb)
+- [Notebook 02 – Ngọc Lan](../../notebooks/02_NGOC_LAN_chuong_2.ipynb)
 - [Giao thức thực nghiệm GR02](../../docs/EXPERIMENT_PROTOCOL.md)
 
 ## 2.5 Công trình liên quan
@@ -821,10 +727,6 @@ Những nghiên cứu liên quan cung cấp cơ sở lý thuyết và phương p
 [2] Saini, D., Singh, H., & Agarwal, B. (2026). Interpretable and leakage-aware prediction of shipment delays in global supply chains: A Random Forest–SHAP workflow with multi-model benchmarking on the DataCo dataset. *Modern Supply Chain Research and Applications, 8*(3), 419–433. https://doi.org/10.1108/MSCRA-04-2026-0035
 
 [3] Zhang, Y., Wang, Y., & Wang, Y. (2026). A Deep Tabular Learning Framework for E-Commerce Delivery Delay Prediction and Cost-Sensitive Operational Risk Mitigation. *Algorithms, 19*(7), 597. https://doi.org/10.3390/a19070597
-
-## PHỤ LỤC A – Ghi chú nghiệm thu nội bộ
-
-*Nội dung dưới đây được giữ từ khung phân công của nhóm trưởng để theo dõi tiến độ; không thuộc các tiểu mục lý thuyết 2.1–2.5.*
 
 > Đồng bộ số liệu, tên biến và trích dẫn với phần triển khai / notebook liên quan trước khi tạo PR.
 
