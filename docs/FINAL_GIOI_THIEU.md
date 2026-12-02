@@ -80,6 +80,8 @@ Nếu số nhân viên theo dõi hữu hạn, việc kiểm tra đều mọi đ�
 **Nguồn số liệu thực nghiệm:** các giá trị AP, F1, FP, FN, TP, Top-K... của GR02 chỉ lấy từ **output đang chạy** và bảng CSV **cùng phiên bản mô hình**. Các nghiên cứu bên ngoài dùng để tham khảo phương pháp, không dùng thay thế kết quả nhóm.
 
 ## 7. Workflow làm việc với AI trong đồ án
+
+**Nhật ký AI chi tiết:** [AI Prompting Log – Dataset, code RF/MLP/Dummy, Test, FINAL và Dashboard](AI_PROMPTING_LOG.md). *Lưu ý: các prompt mẫu cần thành viên xác minh bằng hội thoại thật trước khi gọi là lịch sử sử dụng AI.*
 ```text
 Thành viên đặt câu hỏi / yêu cầu / dữ liệu / notebook
     ↓
