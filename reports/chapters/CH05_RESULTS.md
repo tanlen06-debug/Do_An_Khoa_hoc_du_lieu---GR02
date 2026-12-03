@@ -1,58 +1,57 @@
+# CH05 RESULTS – Results, Evaluation, and Discussion
 
-# CH05 RESULTS – Kết quả, đánh giá và thảo luận
+**Owner:** Vĩnh Chi  
+**Status:** Chapter 5 experimental results have been compiled and require a final check against the notebook and handoff files before opening a pull request.
 
-**Phụ trách:** Vĩnh Chi  
-**Trạng thái:** Đã tổng hợp kết quả thực nghiệm Chương 5; cần đối chiếu lần cuối với notebook và các tệp bàn giao trước khi tạo PR.
+## 5.1 Results on the Test Set
 
-## 5.1 Kết quả trên tập Test
+- **Objective:** Verify and compare the Dummy Classifier, Random Forest (RF), and Multilayer Perceptron (MLP) on the same frozen Test set of **14,469 orders**, including **619 late deliveries (4.28%)**.
+- **Method:** Verify the `split_id`, labels, and `order_id` sequence. Load the trained models and recompute probabilities with `predict_proba(X_test)`. Use the thresholds fixed on Validation. Test is reserved for evaluation after model training and threshold selection. **MLP was selected as the Champion based on Validation AP** (MLP **0.065428**, RF **0.064839**) with a threshold of **0.10**.
+- **Evidence:** `reports/tables/model_metrics.csv`, Figure 5.3 (metrics table), Figure 5.4 (confusion matrices), Figure 5.5 (Precision–Recall curves), and code cells 3, 5, and 7–9 in the Chapter 5 notebook.
 
-- **Mục tiêu:** Kiểm chứng và so sánh Dummy Classifier, Random Forest (RF), Multi-Layer Perceptron (MLP) trên cùng tập Test đã khóa gồm **14,469 đơn**, trong đó **619 đơn giao trễ (4.28%)**.
-- **Phương pháp:** Đối chiếu `split_id`, nhãn và thứ tự `order_id`; nạp các mô hình đã huấn luyện để tính lại `predict_proba(X_test)`. Giữ nguyên ngưỡng từ Validation, không huấn luyện lại hay chọn ngưỡng theo Test. **MLP là Champion theo AP Validation** (MLP **0.065428**; RF **0.064839**), ngưỡng **0.10**.
-- **Bằng chứng:** `reports/tables/model_metrics.csv`; Hình 5.3 (bảng chỉ số), Hình 5.4 (ma trận nhầm lẫn), Hình 5.5 (đường Precision–Recall); Code Cell 3, 5, 7–9 của notebook Chương 5.
-
-| Mô hình | AP Test | Precision | Recall | F1 | TP | FP | FN | TN |
+| Model | Test AP | Precision | Recall | F1 | TP | FP | FN | TN |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|
-| Dummy | 0.042781 | 0 | 0 | 0 | 0 | 0 | 619 | 13.850 |
-| RF | **0.046804** | **0.050000** | **0.229402** | **0.082105** | 142 | 2.698 | 477 | 11.152 |
-| MLP | 0.039463 | 0.036244 | 0.213247 | 0.061957 | 132 | 3.510 | 487 | 10.340 |
+| Dummy | 0.042781 | 0 | 0 | 0 | 0 | 0 | 619 | 13,850 |
+| RF | **0.046804** | **0.050000** | **0.229402** | **0.082105** | 142 | 2,698 | 477 | 11,152 |
+| MLP | 0.039463 | 0.036244 | 0.213247 | 0.061957 | 132 | 3,510 | 487 | 10,340 |
 
-**Nhận xét:** RF có các chỉ số tốt hơn MLP trên Test, dù MLP được chọn làm Champion từ Validation. MLP bỏ sót **487** đơn giao trễ và tạo **3.510** cảnh báo sai, cho thấy khả năng phát hiện lớp giao trễ còn thấp.
+**Interpretation:** RF scored higher than MLP on all four reported Test metrics. The Champion selection was based on Validation, where MLP had the higher AP. On Test, MLP missed **487** late deliveries and generated **3,510** false alerts, indicating limited effectiveness in detecting late orders.
 
-## 5.2 Phân tích lỗi theo nhóm
+## 5.2 Error Analysis by Segment
 
-- **Mục tiêu:** Xác định những phân khúc mà **MLP Champion** thường bỏ sót đơn trễ (FN) hoặc cảnh báo sai (FP).
-- **Phương pháp:** Nối dự đoán với đặc trưng theo `order_id`; thống kê TP, FP, FN, TN và FPR/FNR theo `customer_state`, nhóm giá trị hàng (`order_value_group` tạo từ `total_price`), nhóm khối lượng (`weight_group` tạo từ `avg_weight_g`) và nhóm người bán (`seller_group` tạo từ `seller_count`).
-- **Bằng chứng:** `reports/tables/error_analysis_segments.csv`; Hình 5.8–5.11; Code Cell 12.
-- **Kết quả chính:** Bang **São Paulo (SP)** có **371 FN**, chiếm **76.18%** tổng FN của MLP. Nhóm giá trị hàng **trên 149 BRL** có **1.004 FP**, FPR **29.23%**. FNR của bốn nhóm khối lượng dao động **74.83–82.43%**. Nhóm nhiều người bán gồm **242 đơn**, không có đơn giao trễ thực tế nên không tính được Recall/FNR.
+- **Objective:** Identify segments in which the **MLP Champion** frequently misses late deliveries (FN) or generates false alerts (FP).
+- **Method:** Join predictions with order features by `order_id`. Calculate TP, FP, FN, TN, FPR, and FNR by `customer_state`, order value group (`order_value_group`, derived from `total_price`), weight group (`weight_group`, derived from `avg_weight_g`), and seller group (`seller_group`, derived from `seller_count`).
+- **Evidence:** `reports/tables/error_analysis_segments.csv`, Figures 5.8–5.11, and code cell 12.
+- **Key findings:** **São Paulo (SP)** recorded **371 false negatives**, accounting for **76.18%** of all MLP false negatives. The order value group **above BRL 149** recorded **1,004 false positives**, with an FPR of **29.23%**. FNR across the four weight groups ranged from **74.83% to 82.43%**. The multiple-seller group contained **242 orders**, all delivered on time, so Recall and FNR were undefined.
 
-**Nhận xét:** Sai số không phân bố đồng đều giữa các nhóm. Các thống kê này mang tính mô tả, chưa chứng minh mối quan hệ nhân quả.
+**Interpretation:** Errors were unevenly distributed across segments. These descriptive statistics show where errors occurred and leave their causes unresolved.
 
-## 5.3 Ý nghĩa vận hành
+## 5.3 Operational Implications
 
-- **Mục tiêu:** Đánh giá khả năng ưu tiên kiểm tra các đơn có xác suất giao trễ cao nhất khi nguồn lực xử lý có hạn.
-- **Phương pháp:** Xếp hạng xác suất của RF, MLP và Dummy; đánh giá **Top-K** tại **K = 50, 100, 200, 500** bằng Precision@K, Recall@K và Lift@K.
-- **Bằng chứng:** `reports/tables/topk_analysis.csv`; Hình 5.12–5.13; Code Cell 15.
+- **Objective:** Assess how well the models prioritize orders with the highest predicted risk of late delivery when review capacity is limited.
+- **Method:** Rank orders by predicted probability for RF, MLP, and Dummy. Evaluate **Top-K** at **K = 50, 100, 200, and 500** using Precision@K, Recall@K, and Lift@K.
+- **Evidence:** `reports/tables/topk_analysis.csv`, Figures 5.12–5.13, and code cell 15.
 
-| K | TP RF | TP MLP | TP Dummy | Precision@K MLP | Recall@K MLP |
+| K | RF TP | MLP TP | Dummy TP | MLP Precision@K | MLP Recall@K |
 |---:|---:|---:|---:|---:|---:|
 | 50 | 4 | 4 | 0 | 8.0% | 0.65% |
 | 100 | 7 | 6 | 2 | 6.0% | 0.97% |
 | 200 | 14 | 9 | 2 | 4.5% | 1.45% |
 | 500 | 24 | **26** | 4 | 5.2% | 4.20% |
 
-**Nhận xét:** RF tốt hơn tại K = 100 và 200; MLP phát hiện nhiều đơn trễ hơn tại K = 500. Tuy nhiên, Top-500 của MLP có **474 FP**, chỉ phát hiện **26/619** đơn trễ nên chủ yếu phù hợp để **hỗ trợ xếp thứ tự ưu tiên**, chưa thể thay thế quy trình kiểm tra vận hành.
+**Interpretation:** RF identified more late deliveries at K = 100 and K = 200. MLP identified more at K = 500. MLP's Top-500 included **474 false positives** and captured only **26 of 619** late deliveries. The ranking is therefore most useful for **supporting review prioritization**, with the operational review process still needed.
 
-## 5.4 Thảo luận hạn chế
+## 5.4 Discussion of Limitations
 
-- **Dữ liệu:** Mất cân bằng lớp (chỉ **4.28%** đơn trễ trên Test); dữ liệu Olist là dữ liệu lịch sử Brazil giai đoạn **2016–2018**.
-- **Mô hình:** AP Test thấp; MLP Champion trên Validation nhưng RF tốt hơn trên Test; MLP có nhiều FP và FN.
-- **Đặc trưng và phân nhóm:** Chỉ sử dụng đặc trưng hợp lệ tại thời điểm `order_approved_at`; hiệu quả không đồng đều giữa các nhóm, chưa xác định được nguyên nhân gây lỗi.
-- **Vận hành:** Top-K chưa tính chi phí kiểm tra, thiệt hại do giao trễ hay tác động của can thiệp thực tế; chưa đủ bằng chứng khẳng định hiệu quả triển khai.
+- **Data:** The classes are imbalanced, with late deliveries accounting for only **4.28%** of Test orders. The Olist dataset contains historical records from Brazil covering **2016–2018**.
+- **Models:** Test AP was low. MLP was selected as the Champion on Validation, while RF performed better on Test. MLP generated many false positives and false negatives.
+- **Features and segmentation:** The models use only features available at `order_approved_at`. Performance varies by segment, and the causes of these errors remain undetermined.
+- **Operations:** The Top-K evaluation excludes review costs, losses from late delivery, and the effects of real-world interventions. Operational effectiveness remains unverified.
 
-**Kết luận ngắn:** Chương 5 đã kiểm chứng độc lập kết quả trên tập Test và đánh giá khả năng hỗ trợ ưu tiên đơn hàng. Các hạn chế là cơ sở để trình bày **kết luận và hướng phát triển tại mục 6.3**, tránh lặp nội dung ở Chương 5.
+**Summary:** Chapter 5 independently verified the Test results and assessed how the models could support order-review prioritization. These limitations inform the **conclusions and future work in Section 6.3**, where the discussion continues.
 
 ---
 
-**Nguồn đối chiếu:** Báo cáo Word Chương 5; notebook `05_VINH_CHI_chuong_5.ipynb`; các bảng CSV và hình đã dẫn ở trên. Các lỗi gõ và nhầm số liệu rõ ràng trong bản Word được chuẩn hóa theo các bảng kết quả hiển thị trong chính báo cáo.
+**Reference materials:** The Chapter 5 Word report, the `05_VINH_CHI_chuong_5.ipynb` notebook, and the CSV tables and figures cited above. Obvious typographical and numerical errors in the Word report were corrected using the results tables in that report.
 
-**Phân công:** Vĩnh Chi kiểm chứng độc lập; RF – Ngọc Lan, MLP – Tấn Lên, Dummy – Trúc Chi. Không fit mô hình mới hoặc điều chỉnh ngưỡng theo Test.
+**Responsibilities:** Vĩnh Chi performed the independent verification. Ngọc Lan was responsible for RF, Tấn Lên for MLP, and Trúc Chi for Dummy. Test was used exclusively to evaluate the trained models at the thresholds fixed on Validation.

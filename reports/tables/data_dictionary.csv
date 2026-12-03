@@ -1,53 +1,53 @@
 table,column,meaning,clean_dtype,part_of_checked_key,missing_after
-orders,order_id,Mã đơn hàng,string,True,0
-orders,customer_id,Mã bản ghi khách hàng liên kết đơn,string,False,0
-orders,order_status,Trạng thái cuối quan sát,string,False,0
-orders,order_purchase_timestamp,Thời điểm đặt đơn,datetime64[ns],False,0
-orders,order_approved_at,"Thời điểm phê duyệt, t0 dự báo",datetime64[ns],False,160
-orders,order_delivered_carrier_date,"Thời điểm bàn giao vận chuyển, hậu nghiệm",datetime64[ns],False,1783
-orders,order_delivered_customer_date,"Thời điểm giao khách, dùng tạo nhãn",datetime64[ns],False,2965
-orders,order_estimated_delivery_date,"Ngày giao dự kiến, dùng tạo nhãn; feature cần xác minh",datetime64[ns],False,0
-items,order_id,Mã đơn hàng,string,True,0
-items,order_item_id,Số thứ tự item trong đơn,int64,True,0
-items,product_id,Mã sản phẩm,string,False,0
-items,seller_id,Mã người bán,string,False,0
-items,shipping_limit_date,"Hạn bàn giao vận chuyển, cần xác minh tại t0",datetime64[ns],False,0
-items,price,"Giá item, BRL",float64,False,0
-items,freight_value,"Phí vận chuyển item, BRL",float64,False,0
-customers,customer_id,Mã bản ghi khách hàng liên kết đơn,string,True,0
-customers,customer_unique_id,Mã nhận diện khách hàng xuyên các đơn,string,False,0
-customers,customer_zip_code_prefix,"Tiền tố mã bưu chính, chuỗi 5 chữ số",string,False,0
-customers,customer_city,"Thành phố, chỉ chuẩn hóa chuỗi",string,False,0
-customers,customer_state,Mã bang Brazil,string,False,0
-sellers,seller_id,Mã người bán,string,True,0
-sellers,seller_zip_code_prefix,"Tiền tố mã bưu chính, chuỗi 5 chữ số",string,False,0
-sellers,seller_city,"Thành phố, chỉ chuẩn hóa chuỗi",string,False,0
-sellers,seller_state,Mã bang Brazil,string,False,0
-products,product_id,Mã sản phẩm,string,True,0
-products,product_category_name,Danh mục tiếng Bồ Đào Nha,string,False,610
-products,product_name_lenght,"Độ dài tên sản phẩm, tên cột gốc",float64,False,610
-products,product_description_lenght,"Độ dài mô tả, tên cột gốc",float64,False,610
-products,product_photos_qty,Số ảnh sản phẩm,float64,False,610
-products,product_weight_g,Trọng lượng gram; <=0 chuyển NA theo quy tắc làm sạch,float64,False,6
-products,product_length_cm,Chiều dài cm,float64,False,2
-products,product_height_cm,Chiều cao cm,float64,False,2
-products,product_width_cm,Chiều rộng cm,float64,False,2
-payments,order_id,Mã đơn hàng,string,True,0
-payments,payment_sequential,Thứ tự bản ghi thanh toán trong đơn,int64,True,0
-payments,payment_type,Loại thanh toán,string,False,0
-payments,payment_installments,"Số kỳ trả góp, 0 cần review",int64,False,0
-payments,payment_value,"Giá trị thanh toán, BRL",float64,False,0
-reviews,review_id,Mã đánh giá; không ép duy nhất trên toàn bảng,string,True,0
-reviews,order_id,Mã đơn hàng,string,True,0
-reviews,review_score,Điểm đánh giá 1–5,int64,False,0
-reviews,review_comment_title,"Tiêu đề tùy chọn, thiếu có thể hợp lệ",string,False,87658
-reviews,review_comment_message,"Nội dung tùy chọn, thiếu có thể hợp lệ",string,False,58274
-reviews,review_creation_date,Ngày tạo đánh giá,datetime64[ns],False,0
-reviews,review_answer_timestamp,Thời điểm trả lời đánh giá,datetime64[ns],False,0
-geolocation,geolocation_zip_code_prefix,"Tiền tố mã bưu chính, chuỗi 5 chữ số",string,False,0
-geolocation,geolocation_lat,Vĩ độ,float64,False,0
-geolocation,geolocation_lng,Kinh độ,float64,False,0
-geolocation,geolocation_city,"Thành phố, chỉ chuẩn hóa chuỗi",string,False,0
-geolocation,geolocation_state,Mã bang Brazil,string,False,0
-translation,product_category_name,Danh mục tiếng Bồ Đào Nha,string,True,0
-translation,product_category_name_english,Bản dịch danh mục tiếng Anh,string,False,0
+orders,order_id,Order code,string,True,0
+orders,customer_id,Single linked customer record code,string,False,0
+orders,order_status,Observed final state,string,False,0
+orders,order_purchase_timestamp,Time of placing order,datetime64[ns],False,0
+orders,order_approved_at,"Time of approval, t0 forecast",datetime64[ns],False,160
+orders,order_delivered_carrier_date,"Time of delivery, transportation, post-mortem",datetime64[ns],False,1783
+orders,order_delivered_customer_date,"At delivery time, used to create labels",datetime64[ns],False,2965
+orders,order_estimated_delivery_date,"Estimated delivery date, used to create labels; feature needs verification",datetime64[ns],False,0
+items,order_id,Order code,string,True,0
+items,order_item_id,Item number in the order,int64,True,0
+items,product_id,Product code,string,False,0
+items,seller_id,Seller code,string,False,0
+items,shipping_limit_date,"Shipping delivery deadline, need to verify at t0",datetime64[ns],False,0
+items,price,"Item price, BRL",float64,False,0
+items,freight_value,"Item shipping fee, BRL",float64,False,0
+customers,customer_id,Single linked customer record code,string,True,0
+customers,customer_unique_id,Customer identification code across orders,string,False,0
+customers,customer_zip_code_prefix,"Postal code prefix, 5-digit string",string,False,0
+customers,customer_city,"City, just normalize the string",string,False,0
+customers,customer_state,Brazil state code,string,False,0
+sellers,seller_id,Seller code,string,True,0
+sellers,seller_zip_code_prefix,"Postal code prefix, 5-digit string",string,False,0
+sellers,seller_city,"City, just normalize the string",string,False,0
+sellers,seller_state,Brazil state code,string,False,0
+products,product_id,Product code,string,True,0
+products,product_category_name,Portuguese directory,string,False,610
+products,product_name_lenght,"Length of product name, original column name",float64,False,610
+products,product_description_lenght,"Description length, original column name",float64,False,610
+products,product_photos_qty,Product photo number,float64,False,610
+products,product_weight_g,Gram weight; <=0 passes NA according to cleaning rules,float64,False,6
+products,product_length_cm,Length cm,float64,False,2
+products,product_height_cm,Height cm,float64,False,2
+products,product_width_cm,Width cm,float64,False,2
+payments,order_id,Order code,string,True,0
+payments,payment_sequential,Order of payment records in the invoice,int64,True,0
+payments,payment_type,Payment type,string,False,0
+payments,payment_installments,"Number of installments, 0 need review",int64,False,0
+payments,payment_value,"Payment value, BRL",float64,False,0
+reviews,review_id,Evaluation code; Do not force the sole across the board,string,True,0
+reviews,order_id,Order code,string,True,0
+reviews,review_score,Rating score 1–5,int64,False,0
+reviews,review_comment_title,"Optional, missing title may be valid",string,False,87658
+reviews,review_comment_message,"Optional, missing content may be valid",string,False,58274
+reviews,review_creation_date,Review creation date,datetime64[ns],False,0
+reviews,review_answer_timestamp,Time to respond to reviews,datetime64[ns],False,0
+geolocation,geolocation_zip_code_prefix,"Postal code prefix, 5-digit string",string,False,0
+geolocation,geolocation_lat,Latitude,float64,False,0
+geolocation,geolocation_lng,Longitude,float64,False,0
+geolocation,geolocation_city,"City, just normalize the string",string,False,0
+geolocation,geolocation_state,Brazil state code,string,False,0
+translation,product_category_name,Portuguese directory,string,True,0
+translation,product_category_name_english,English translation of catalogue,string,False,0
