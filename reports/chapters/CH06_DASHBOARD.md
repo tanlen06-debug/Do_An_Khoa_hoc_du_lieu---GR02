@@ -1,38 +1,38 @@
-# Chương 6. Dashboard, kiểm thử và kết luận
+# Chapter 6. Dashboard, Testing, and Conclusions
 
-**Phụ trách** Tấn Lên. **Trạng thái ngày 28/11/2026** Dashboard đạt các hạng mục kiểm thử trình diễn hồi cứu trong Bảng 6.1.
+**Owner** Tấn Lên. **Status as of November 28, 2026** The dashboard passed the retrospective demonstration tests listed in Table 6.1.
 
-## 6.1 Thiết kế Dashboard Streamlit
+## 6.1 Streamlit Dashboard Design
 
-Dashboard hỗ trợ phân tích đơn hàng Olist và lập danh sách ưu tiên theo điểm nguy cơ giao trễ tại thời điểm phê duyệt đơn (`order_approved_at`). Tab **Phân tích lịch sử (EDA)** hiển thị số đơn có nhãn, số đơn trễ, tỷ lệ trễ và biểu đồ theo tháng, bang khách hàng và nhóm giá trị đơn. Có thể lọc theo tháng và bang. Thống kê tỷ lệ trễ theo bang giới hạn ở các bang có ít nhất 30 đơn trong phạm vi lọc.
+The dashboard supports Olist order analysis and prioritizes orders for review based on their predicted risk of late delivery at order approval (`order_approved_at`). The **Historical Analysis (EDA)** tab shows the number of labeled orders, the number of late deliveries, the late-delivery rate, and charts by month, customer state, and order value group. Users can filter by month and state. State-level late-delivery rates are displayed for states with at least 30 orders in the filtered data.
 
-Tab **Dự đoán & Top-K** nạp mô hình đã huấn luyện và đối chiếu mã phân chia dữ liệu (`split_id`), SHA-256 của dữ liệu và danh sách năm đặc trưng với metadata bàn giao. Tab này nhận đơn từ tập Test đã đóng băng hoặc CSV có `order_id` và đủ năm cột đặc trưng. Các đơn được xếp theo điểm nguy cơ giảm dần. Người dùng chọn số lượng đơn cần rà soát bằng thanh K và tải CSV kết quả. Ngưỡng gắn cờ cảnh báo được giữ ở mức đã chốt trên Validation. Chỉ số Test được tính ngoại tuyến tại Chương 5. [Mã Dashboard](../../app/app.py)
+The **Prediction & Top-K** tab loads the trained model and verifies the data split ID (`split_id`), the dataset's SHA-256 hash, and the list of five features against the handoff metadata. It accepts orders from the frozen Test set or from a CSV containing `order_id` and all five feature columns. Orders are ranked by descending risk score. Users select how many orders to review with the K slider and can download the results as a CSV. The alert threshold is the value fixed on Validation. Chapter 5 computes Test metrics offline. [Dashboard source code](../../app/app.py)
 
-## 6.2 Kiểm thử và hướng dẫn dùng
+## 6.2 Testing and Usage Instructions
 
-Từ thư mục gốc của dự án, cài các thư viện và chuẩn bị bộ dữ liệu, metadata và mô hình theo hướng dẫn của nhóm. Chạy `python -m streamlit run app/app.py`, sau đó mở địa chỉ cục bộ do Streamlit hiển thị. [Hướng dẫn và danh sách tệp đầu vào](../../app/README.md)
+From the project root, install the dependencies and prepare the dataset, metadata, and model according to the team's instructions. Run `python -m streamlit run app/app.py` and open the local URL displayed by Streamlit. [Setup instructions and required input files](../../app/README.md)
 
-**Bảng 6.1. Kết quả kiểm thử Dashboard với dữ liệu và mô hình bàn giao**
+**Table 6.1. Dashboard test results using the handoff data and model**
 
-| Hạng mục | Kết quả quan sát | Trạng thái |
+| Test | Observed result | Status |
 | --- | --- | --- |
-| Khởi động, hiển thị EDA và lọc | EDA hiển thị 96.456 đơn có nhãn, 6.534 đơn trễ (6,77%). Lọc bang SP trong ba tháng đầu năm 2018 cho 8.578 đơn, trong đó 575 đơn trễ (6,70%). | Đạt |
-| Nạp mô hình và xếp hạng Test | Xác minh MLP với `split_id` `72c64fdd7b6de725a531` và ngưỡng 0,10. Chấm điểm 14.469 đơn. Thay K từ 100 xuống 50 trả về đúng 50 đơn đứng đầu. | Đạt |
-| Xuất CSV | Tải qua máy chủ Streamlit được bảng EDA theo tháng và danh sách Top-100 với các cột `rank`, `order_id`, `risk_probability`, `warning`. | Đạt |
-| Nhập CSV đặc trưng | CSV hợp lệ được chấm điểm. Cột nhãn bổ sung được bỏ qua và điểm giữ nguyên. Thiếu cột bắt buộc, dữ liệu phi số hoặc thời gian phê duyệt âm đều nhận thông báo lỗi. | Đạt |
-| Thiếu tệp mô hình | Mô phỏng thiếu `champion.joblib` cho thấy EDA vẫn hiển thị và tab dự đoán báo thiếu mô hình. | Đạt |
-| Ô bang khách hàng để trống | Ô `customer_state` trống hoặc chỉ chứa khoảng trắng được xử lý bằng bộ điền giá trị thiếu của mô hình. Dashboard chấm điểm và xếp hạng đủ 3 đơn trong tệp kiểm thử. | Đạt |
+| Startup, EDA display, and filtering | EDA displayed 96,456 labeled orders, including 6,534 late deliveries (6.77%). Filtering for SP in the first three months of 2018 returned 8,578 orders, including 575 late deliveries (6.70%). | Pass |
+| Model loading and Test ranking | The dashboard verified the MLP model with `split_id` `72c64fdd7b6de725a531` and a threshold of 0.10. It scored 14,469 orders. Changing K from 100 to 50 returned exactly the 50 highest-ranked orders. | Pass |
+| CSV export | The Streamlit server provided downloads of the monthly EDA table and the Top-100 list. The Top-100 CSV contained `rank`, `order_id`, `risk_probability`, and `warning`. | Pass |
+| Feature CSV upload | The dashboard scored a valid CSV. Adding a label column produced identical scores because the dashboard ignored that column. Missing required columns, nonnumeric values, and negative approval delays produced error messages. | Pass |
+| Missing model file | With `champion.joblib` temporarily unavailable, the EDA tab still displayed its results and the prediction tab reported the missing model. | Pass |
+| Blank customer state | The model's missing-value imputer handled `customer_state` cells that were empty or contained only whitespace. The dashboard scored and ranked all three orders in the test file. | Pass |
 
-Kết quả lấy từ phiên chạy Streamlit cục bộ và kiểm thử tương tác qua `AppTest` ngày 28/11/2026. Sau khi sửa xử lý ô bang khách hàng trống, cả Cell 3 và Cell 4 chạy thành công trong Jupyter. Bộ kiểm thử tự động của dự án đạt 19/19. [Notebook Chương 6](../../notebooks/01_TAN_LEN_chuong_1_6.ipynb) · [Kiểm thử Dashboard](../../tests/test_dashboard_utils.py)
+The results come from a local Streamlit session and interactive tests run with `AppTest` on November 28, 2026. After the team fixed how blank customer states were handled, both Cell 3 and Cell 4 ran successfully in Jupyter. All 19 automated project tests passed. [Chapter 6 notebook](../../notebooks/01_TAN_LEN_chuong_1_6.ipynb) · [Dashboard tests](../../tests/test_dashboard_utils.py)
 
-## 6.3 Kết luận và hướng phát triển
+## 6.3 Conclusions and Future Work
 
-Đề tài đã xây dựng được nguyên mẫu phân tích lịch sử và lập danh sách đơn cần rà soát tại thời điểm phê duyệt. Theo `experiment_metadata.json` của bộ mô hình dùng trong lần chạy, MLP của Tấn Lên được chọn dựa trên Average Precision (AP) cao nhất trên Validation (0,065428, so với 0,064839 của Random Forest). Dashboard sử dụng MLP đã đóng băng với ngưỡng cảnh báo 0,10. Các chỉ số Validation và Test trong mục này đã được đối chiếu bằng cách chạy lại các mô hình đã huấn luyện trên cùng mã phân chia dữ liệu. [Giao thức thực nghiệm](../../docs/EXPERIMENT_PROTOCOL.md)
+The project produced a prototype for historical analysis and for prioritizing orders for review at approval time. According to `experiment_metadata.json` for the model files used in this run, Tấn Lên's MLP was selected because it achieved the highest Average Precision (AP) on Validation, at 0.065428, compared with 0.064839 for Random Forest. The dashboard uses the frozen MLP with an alert threshold of 0.10. The Validation and Test metrics in this section were verified by rerunning the trained models on the same data split. [Experiment protocol](../../docs/EXPERIMENT_PROTOCOL.md)
 
-Trên tập Test theo thời gian gồm **14.469 đơn, trong đó 619 đơn trễ (4,28%)**, Random Forest đạt AP 0,046804, Dummy đạt 0,042781 và MLP đạt 0,039463. Như vậy, thứ hạng mô hình theo AP thay đổi giữa Validation và Test. Ở ngưỡng 0,10, MLP phát 3.642 cảnh báo, gồm **132 đơn giao trễ và 3.510 đơn giao đúng hạn**, tương ứng Precision 3,62% và Recall 21,32%. Ngưỡng này bỏ sót 487 đơn giao trễ. [Bảng chỉ số Test](../tables/model_metrics.csv)
+On the chronological Test set of **14,469 orders, including 619 late deliveries (4.28%)**, Random Forest achieved an AP of 0.046804, Dummy achieved 0.042781, and MLP achieved 0.039463. The model ranking by AP therefore changed between Validation and Test. At a threshold of 0.10, MLP generated 3,642 alerts, covering **132 late deliveries and 3,510 on-time deliveries**, for a Precision of 3.62% and a Recall of 21.32%. At this threshold, the model missed 487 late deliveries. [Test metrics table](../tables/model_metrics.csv)
 
-Khi giới hạn rà soát ở **Top-100**, MLP đưa 6 đơn giao trễ và 94 đơn giao đúng hạn vào danh sách. Tỷ lệ đơn trễ trong danh sách là 6,00% (gấp 1,40 lần mức nền Test), nhưng chỉ bao phủ 0,97% tổng số đơn trễ. Kết quả này phù hợp với vai trò minh họa cách ưu tiên rà soát và cho thấy độ bao phủ còn thấp khi ngân sách kiểm tra hạn chế. [Bảng phân tích Top-K](../tables/topk_analysis.csv)
+With the review budget limited to the **Top-100**, MLP ranked 6 late deliveries and 94 on-time deliveries for review. Late deliveries made up 6.00% of the list, or 1.40 times the Test baseline rate. The list covered only 0.97% of all late deliveries. This result illustrates how ranking can prioritize reviews and shows the limited coverage when review capacity is constrained. [Top-K analysis table](../tables/topk_analysis.csv)
 
-Dashboard đạt các hạng mục kiểm thử để trình diễn hồi cứu. Mức cảnh báo sai, độ bao phủ và phạm vi mẫu gồm đơn đã giao có nhãn tại Brazil giai đoạn 2016–2018 giới hạn khả năng áp dụng vào vận hành thực tế. Hướng phát triển là đánh giá mô hình trên dữ liệu logistics mới, kiểm tra độ hiệu chuẩn của điểm nguy cơ và đo hiệu quả can thiệp theo chi phí rà soát.
+The dashboard passed the tests required for a retrospective demonstration. The false-alert rate, limited coverage, and sample restricted to labeled delivered orders in Brazil from 2016 to 2018 limit its applicability to real-world operations. Future work includes evaluating the model on newer logistics data, checking the calibration of risk scores, and measuring the effectiveness of interventions in relation to review costs.
 
-**Đối chiếu trước khi chốt báo cáo tổng hợp.** Notebook Chương 4 đang lưu kết quả chọn Random Forest với AP Validation 0,067137, trong khi bộ tệp dùng để nghiệm thu Dashboard xác nhận MLP. Phần diễn giải của notebook Chương 5 ghi 136 cảnh báo đúng của Random Forest trên Test. Phép tính lại với bộ mô hình đang dùng cho 142 cảnh báo đúng, khớp bảng CSV. Cần thống nhất bộ mô hình và số liệu giữa các chương khi chốt bản tổng hợp. [Notebook Chương 4](../../notebooks/04_TRUC_CHI_chuong_4.ipynb) · [Notebook Chương 5](../../notebooks/05_VINH_CHI_chuong_5.ipynb)
+**Reconciliation before finalizing the consolidated report.** The saved result in the Chapter 4 notebook selects Random Forest with a Validation AP of 0.067137. The files used for dashboard acceptance testing identify MLP as the selected model. The Chapter 5 notebook commentary reports 136 true positives for Random Forest on Test. Recomputing the results with the models used in this run gives 142 true positives, matching the CSV table. The chapters need to use the same model files and results before the consolidated report is finalized. [Chapter 4 notebook](../../notebooks/04_TRUC_CHI_chuong_4.ipynb) · [Chapter 5 notebook](../../notebooks/05_VINH_CHI_chuong_5.ipynb)
