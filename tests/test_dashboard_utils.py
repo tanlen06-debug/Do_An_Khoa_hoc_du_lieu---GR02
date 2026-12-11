@@ -56,21 +56,23 @@ def test_eda_statistics_are_order_level():
 
 def test_eda_rejects_duplicate_orders_and_invalid_labels():
     duplicated = pd.concat([example_data(), example_data().iloc[[0]]])
-    with pytest.raises(ValueError, match="duy nhất"):
+    with pytest.raises(ValueError, match="unique"):
         prepare_eda_data(duplicated)
     invalid = example_data()
     invalid.loc[0, "is_late"] = 3
-    with pytest.raises(ValueError, match="nhị phân"):
+    with pytest.raises(ValueError, match="binary label"):
         prepare_eda_data(invalid)
 
 
-def test_metadata_checks_split_hash_features_and_validation_threshold():
+@pytest.mark.parametrize("threshold_key", ["chosen_threshold", "forsen_threshold"])
+def test_metadata_checks_split_hash_features_and_validation_threshold(threshold_key):
     meta, split = valid_meta()
+    meta[threshold_key] = meta.pop("chosen_threshold")
     assert validate_experiment_metadata(meta, split, BASELINE_FEATURES.copy(), "abcdef") == ("rf", 0.25)
     with pytest.raises(ValueError, match="SHA256"):
         validate_experiment_metadata(meta, split, BASELINE_FEATURES.copy(), "wrong")
-    bad = dict(meta, chosen_threshold=0.5)
-    with pytest.raises(ValueError, match="Validation"):
+    bad = {**meta, threshold_key: 0.5}
+    with pytest.raises(ValueError, match="validation set"):
         validate_experiment_metadata(bad, split, BASELINE_FEATURES.copy(), "abcdef")
     bad = dict(meta, champion="dummy")
     with pytest.raises(ValueError, match="Champion"):
@@ -86,7 +88,7 @@ def test_frozen_test_selection_uses_only_manifest_members():
                              "split": ["test", "val", "train", "test"]})
     selected = frozen_test_rows(source, manifest, test_n=2)
     assert selected["order_id"].tolist() == ["c", "d"]
-    with pytest.raises(ValueError, match="Số lượng"):
+    with pytest.raises(ValueError, match="number of test orders"):
         frozen_test_rows(source, manifest, test_n=3)
 
 
@@ -97,12 +99,12 @@ def test_scoring_only_uses_whitelisted_columns_and_validates_ranges():
     assert "is_late" not in features and "review_score" not in features
     bad = source.copy()
     bad.loc[0, "approval_delay_hours"] = -1
-    with pytest.raises(ValueError, match="không được âm"):
+    with pytest.raises(ValueError, match="non-negative"):
         scoring_features(bad, BASELINE_FEATURES.copy())
     bad = source.copy()
     bad["purchase_hour"] = bad["purchase_hour"].astype(object)
     bad.loc[0, "purchase_hour"] = "broken"
-    with pytest.raises(ValueError, match="không phải số"):
+    with pytest.raises(ValueError, match="non-numeric"):
         scoring_features(bad, BASELINE_FEATURES.copy())
 
 
@@ -121,10 +123,10 @@ def test_topk_ranking_ties_and_label_leakage():
     source = example_data()
     result = rank_top_k(source, np.array([0.2, 0.9, 0.9, 0.5]), 0.6, 3)
     assert result["order_id"].tolist() == ["b", "c", "d"]
-    assert result["warning"].tolist() == ["Cảnh báo trễ", "Cảnh báo trễ", "Dưới ngưỡng"]
+    assert result["warning"].tolist() == ["Late delivery alert", "Late delivery alert", "Below threshold"]
     assert "is_late" not in result.columns
     assert "review_score" not in result.columns
-    with pytest.raises(ValueError, match="Xác suất"):
+    with pytest.raises(ValueError, match="Probabilities must be finite"):
         rank_top_k(source, [0.2, 0.9, np.nan, 0.5], 0.6, 3)
-    with pytest.raises(ValueError, match="K phải"):
+    with pytest.raises(ValueError, match="K must be between"):
         rank_top_k(source, [0.2, 0.9, 0.9, 0.5], 0.6, 5)

@@ -22,10 +22,10 @@ python -m pip install -r requirements.txt
 python -m streamlit run app/app.py
 ```
 
-Chọn tab **Phân tích lịch sử (EDA)** để xem kết quả tổng quan. Chọn tab **Dự đoán & Top-K**, sau đó dùng một trong hai nguồn:
+Chọn tab **Historical Analysis (EDA)** để xem kết quả tổng quan. Chọn tab **Risk Scoring & Top-K**, sau đó dùng một trong hai nguồn:
 
-- **Frozen Test – mô phỏng hồi cứu:** chỉ lấy đơn thuộc split `test` từ manifest, sử dụng 5 feature tại `order_approved_at`, không hiển thị `is_late`/FP/TP; Test không dùng để chọn mô hình/ngưỡng.
-- **CSV đặc trưng mới:** file phải có `order_id` và 5 cột trong whitelist; cột nhãn hoặc thông tin hậu giao nếu có sẽ bị bỏ qua, không chuyển vào model. Dữ liệu mới chưa có ground truth để tính chất lượng dự đoán.
+- **Frozen test set (ranking demo):** chỉ lấy đơn thuộc split `test` từ manifest, sử dụng 5 feature tại `order_approved_at`, không hiển thị `is_late`/FP/TP; Test không dùng để chọn mô hình/ngưỡng.
+- **New feature CSV (no labels required):** file phải có `order_id` và 5 cột trong whitelist; cột nhãn hoặc thông tin hậu giao nếu có sẽ bị bỏ qua, không chuyển vào model. Dữ liệu mới chưa có ground truth để tính chất lượng dự đoán.
 
 Slider **K** điều chỉnh số lượng đơn đội vận hành có thể ưu tiên; ngưỡng cảnh báo giữ nguyên từ Validation. Có thể tải danh sách `rank, order_id, risk_probability, warning`.
 
