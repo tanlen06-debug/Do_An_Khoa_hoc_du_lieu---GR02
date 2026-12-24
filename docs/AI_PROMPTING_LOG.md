@@ -39,22 +39,22 @@ Mỗi bản ghi cần trả lời: **Ai hỏi? Hỏi AI để làm gì? AI gợi
 
 | ID | Phụ trách | Giai đoạn | Vấn đề cần AI hỗ trợ | Xác thực lịch sử |
 |---|---|---|---|---|
-| DS-01 | Lam Linh | Dataset – tìm hiểu cấu trúc | Đọc 9 bảng, khóa và đơn vị quan sát | Chưa xác minh prompt |
-| DS-02 | Lam Linh | Dataset – QA và làm sạch | Missing, duplicates, timestamp và outlier | Chưa xác minh prompt |
-| DS-03 | Lam Linh | Dataset – tích hợp | Gộp 9 bảng về cấp order_id | Chưa xác minh prompt |
-| DS-04 | Lam Linh | Dataset – nhãn và leakage | Nhãn is_late và whitelist 5 feature | Chưa xác minh prompt |
-| DS-05 | Lam Linh | Dataset – EDA | Nhận xét tỷ lệ trễ theo tháng, bang, giá trị đơn | Chưa xác minh prompt |
-| SP-01 | Trúc Chi | Thực nghiệm – chia tập | Temporal Split và Label Maturity | Chưa xác minh prompt |
-| RF-01 | Ngọc Lan | Huấn luyện – Random Forest | Pipeline, class imbalance và tìm cấu hình | Chưa xác minh prompt |
-| RF-02 | Ngọc Lan | Đánh giá – Random Forest | Threshold, F1/FP/FN và bàn giao model | Chưa xác minh prompt |
-| ML-01 | Tấn Lên | Huấn luyện – MLP | Chuẩn hóa, kiến trúc và điều chuẩn | Chưa xác minh prompt |
-| ML-02 | Tấn Lên | Đánh giá – MLP | PR Curve, Loss Curve, CM và xác suất | Chưa xác minh prompt |
-| CH-01 | Trúc Chi | Tích hợp – Dummy và Champion | Fit Dummy, nhận RF/MLP, khóa quyết định Validation | Chưa xác minh prompt |
-| CH-02 | Trúc Chi | Bàn giao – Frozen Test | Xuất dự đoán Test và metadata | Chưa xác minh prompt |
-| TS-01 | Vĩnh Chi | Đánh giá – Test | Tái tính metric và so sánh ba mô hình | Chưa xác minh prompt |
-| TS-02 | Vĩnh Chi | Đánh giá – phân tích lỗi, Top-K | FP/FN theo nhóm và Precision@K/Recall@K | Chưa xác minh prompt |
-| FN-01 | Tấn Lên | FINAL – tổng hợp | Notebook thuyết trình và đối chiếu artifacts | Có mã nguồn; prompt chờ xác minh |
-| DB-01 | Tấn Lên | Ứng dụng – Dashboard | Streamlit EDA và cảnh báo Top-K | Chưa xác minh prompt |
+| DS-01 | Lam Linh | Dataset – tìm hiểu cấu trúc | Đọc 9 bảng, khóa và đơn vị quan sát | Đã xác minh prompt |
+| DS-02 | Lam Linh | Dataset – QA và làm sạch | Missing, duplicates, timestamp và outlier | Đã xác minh prompt |
+| DS-03 | Lam Linh | Dataset – tích hợp | Gộp 9 bảng về cấp order_id | Đã xác minh prompt |
+| DS-04 | Lam Linh | Dataset – nhãn và leakage | Nhãn is_late và whitelist 5 feature | Đã xác minh prompt |
+| DS-05 | Lam Linh | Dataset – EDA | Nhận xét tỷ lệ trễ theo tháng, bang, giá trị đơn | Đã xác minh prompt |
+| SP-01 | Trúc Chi | Thực nghiệm – chia tập | Temporal Split và Label Maturity | Đã xác minh prompt |
+| RF-01 | Ngọc Lan | Huấn luyện – Random Forest | Pipeline, class imbalance và tìm cấu hình | Đã xác minh prompt |
+| RF-02 | Ngọc Lan | Đánh giá – Random Forest | Threshold, F1/FP/FN và bàn giao model | Đã xác minh prompt |
+| ML-01 | Tấn Lên | Huấn luyện – MLP | Chuẩn hóa, kiến trúc và điều chuẩn | Đã xác minh prompt |
+| ML-02 | Tấn Lên | Đánh giá – MLP | PR Curve, Loss Curve, CM và xác suất | Đã xác minh prompt |
+| CH-01 | Trúc Chi | Tích hợp – Dummy và Champion | Fit Dummy, nhận RF/MLP, khóa quyết định Validation | Đã xác minh prompt |
+| CH-02 | Trúc Chi | Bàn giao – Frozen Test | Xuất dự đoán Test và metadata | Đã xác minh prompt |
+| TS-01 | Vĩnh Chi | Đánh giá – Test | Tái tính metric và so sánh ba mô hình | Đã xác minh prompt |
+| TS-02 | Vĩnh Chi | Đánh giá – phân tích lỗi, Top-K | FP/FN theo nhóm và Precision@K/Recall@K | Đã xác minh prompt |
+| FN-01 | Tấn Lên | FINAL – tổng hợp | Notebook thuyết trình và đối chiếu artifacts | Có mã nguồn;Đã xác minh prompt |
+| DB-01 | Tấn Lên | Ứng dụng – Dashboard | Streamlit EDA và cảnh báo Top-K | Đã xác minh prompt |
 
 ## 4. Nhật ký prompt theo từng đầu việc
 
