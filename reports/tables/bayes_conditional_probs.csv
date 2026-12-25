@@ -1,0 +1,9 @@
+shipping_mode,is_afternoon,bayes_prob
+First Class,0,1.0
+First Class,1,1.0
+Same Day,0,0.0
+Same Day,1,1.0
+Second Class,0,0.7997189037245257
+Second Class,1,0.8009400705052879
+Standard Class,0,0.39689511548655815
+Standard Class,1,0.4022281982328083

@@ -1,0 +1,13 @@
+column,unique_orders,orders_with_multiple_values
+Late_delivery_risk,65752,0
+Delivery Status,65752,0
+Order Status,65752,0
+Shipping Mode,65752,0
+Days for shipment (scheduled),65752,0
+order date (DateOrders),65752,0
+shipping date (DateOrders),65752,0
+Order Region,65752,0
+Order Country,65752,0
+Market,65752,0
+Customer Segment,65752,0
+Type,65752,0

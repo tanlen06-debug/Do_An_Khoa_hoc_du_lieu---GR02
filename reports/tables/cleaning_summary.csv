@@ -1,10 +1,5 @@
-table,rows_before,rows_after,removed_rows,missing_before,missing_after_original_columns,qa_flag_columns,rows_with_any_qa_flag
-orders,99441,99441,0,4908,4908,7,1382
-items,112650,112650,0,0,0,4,0
-customers,99441,99441,0,0,0,2,0
-sellers,3095,3095,0,0,0,2,0
-products,32951,32951,0,2448,2452,8,614
-payments,103886,103886,0,0,0,7,11
-reviews,99224,99224,0,145903,145932,2,0
-geolocation,1000163,738332,261831,0,0,4,33
-translation,71,71,0,0,0,1,0
+step,rows,note
+1. Raw CSV (order-item level),180519,"53 cột, encoding latin1, 0 null ở ngày đặt/giao và nhãn"
+2. Gom nhóm cấp Order Id duy nhất,65752,0 xung đột giá trị ở toàn bộ 12 trường cấp đơn
+3. Loại CANCELED & SUSPECTED_FRAUD,62897,"Loại 2,855 đơn bị hủy/nghi gian lận (gắn nhầm late=0 trong raw)"
+4. Kiểm tra khóa duy nhất & nhãn nhị phân,62897,"Late=36,048 (57.31%) | On-time=26,849"

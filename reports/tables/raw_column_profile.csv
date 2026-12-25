@@ -1,53 +1,54 @@
-table,column,dtype,missing,missing_pct,n_unique
-orders,order_id,string,0,0.0,99441
-orders,customer_id,string,0,0.0,99441
-orders,order_status,object,0,0.0,8
-orders,order_purchase_timestamp,object,0,0.0,98875
-orders,order_approved_at,object,160,0.161,90733
-orders,order_delivered_carrier_date,object,1783,1.793,81018
-orders,order_delivered_customer_date,object,2965,2.982,95664
-orders,order_estimated_delivery_date,object,0,0.0,459
-items,order_id,string,0,0.0,98666
-items,order_item_id,int64,0,0.0,21
-items,product_id,string,0,0.0,32951
-items,seller_id,string,0,0.0,3095
-items,shipping_limit_date,object,0,0.0,93318
-items,price,float64,0,0.0,5968
-items,freight_value,float64,0,0.0,6999
-customers,customer_id,string,0,0.0,99441
-customers,customer_unique_id,string,0,0.0,96096
-customers,customer_zip_code_prefix,string,0,0.0,14994
-customers,customer_city,object,0,0.0,4119
-customers,customer_state,object,0,0.0,27
-sellers,seller_id,string,0,0.0,3095
-sellers,seller_zip_code_prefix,string,0,0.0,2246
-sellers,seller_city,object,0,0.0,611
-sellers,seller_state,object,0,0.0,23
-products,product_id,string,0,0.0,32951
-products,product_category_name,object,610,1.851,73
-products,product_name_lenght,float64,610,1.851,66
-products,product_description_lenght,float64,610,1.851,2960
-products,product_photos_qty,float64,610,1.851,19
-products,product_weight_g,float64,2,0.006,2204
-products,product_length_cm,float64,2,0.006,99
-products,product_height_cm,float64,2,0.006,102
-products,product_width_cm,float64,2,0.006,95
-payments,order_id,string,0,0.0,99440
-payments,payment_sequential,int64,0,0.0,29
-payments,payment_type,object,0,0.0,5
-payments,payment_installments,int64,0,0.0,24
-payments,payment_value,float64,0,0.0,29077
-reviews,review_id,string,0,0.0,98410
-reviews,order_id,string,0,0.0,98673
-reviews,review_score,int64,0,0.0,5
-reviews,review_comment_title,object,87656,88.342,4527
-reviews,review_comment_message,object,58247,58.703,36159
-reviews,review_creation_date,object,0,0.0,636
-reviews,review_answer_timestamp,object,0,0.0,98248
-geolocation,geolocation_zip_code_prefix,string,0,0.0,19015
-geolocation,geolocation_lat,float64,0,0.0,717360
-geolocation,geolocation_lng,float64,0,0.0,717613
-geolocation,geolocation_city,object,0,0.0,8011
-geolocation,geolocation_state,object,0,0.0,27
-translation,product_category_name,object,0,0.0,71
-translation,product_category_name_english,object,0,0.0,71
+column,dtype,n_rows,n_null,null_pct,n_unique,sample_value
+Type,object,180519,0,0.0,4,DEBIT
+Days for shipping (real),int64,180519,0,0.0,7,3
+Days for shipment (scheduled),int64,180519,0,0.0,4,4
+Benefit per order,float64,180519,0,0.0,21998,91.25
+Sales per customer,float64,180519,0,0.0,2927,314.6400146
+Delivery Status,object,180519,0,0.0,4,Advance shipping
+Late_delivery_risk,int64,180519,0,0.0,2,0
+Category Id,int64,180519,0,0.0,51,73
+Category Name,object,180519,0,0.0,50,Sporting Goods
+Customer City,object,180519,0,0.0,563,Caguas
+Customer Country,object,180519,0,0.0,2,Puerto Rico
+Customer Email,object,180519,0,0.0,1,XXXXXXXXX
+Customer Fname,object,180519,0,0.0,782,Cally
+Customer Id,int64,180519,0,0.0,20652,20755
+Customer Lname,object,180519,8,0.004,1109,Holloway
+Customer Password,object,180519,0,0.0,1,XXXXXXXXX
+Customer Segment,object,180519,0,0.0,3,Consumer
+Customer State,object,180519,0,0.0,46,PR
+Customer Street,object,180519,0,0.0,7458,5365 Noble Nectar Island
+Customer Zipcode,float64,180519,3,0.002,995,725.0
+Department Id,int64,180519,0,0.0,11,2
+Department Name,object,180519,0,0.0,11,Fitness
+Latitude,float64,180519,0,0.0,11250,18.2514534
+Longitude,float64,180519,0,0.0,4487,-66.03705597
+Market,object,180519,0,0.0,5,Pacific Asia
+Order City,object,180519,0,0.0,3597,Bekasi
+Order Country,object,180519,0,0.0,164,Indonesia
+Order Customer Id,int64,180519,0,0.0,20652,20755
+order date (DateOrders),object,180519,0,0.0,65752,1/31/2018 22:56
+Order Id,int64,180519,0,0.0,65752,77202
+Order Item Cardprod Id,int64,180519,0,0.0,118,1360
+Order Item Discount,float64,180519,0,0.0,1017,13.10999966
+Order Item Discount Rate,float64,180519,0,0.0,18,0.039999999
+Order Item Id,int64,180519,0,0.0,180519,180517
+Order Item Product Price,float64,180519,0,0.0,75,327.75
+Order Item Profit Ratio,float64,180519,0,0.0,162,0.289999992
+Order Item Quantity,int64,180519,0,0.0,5,1
+Sales,float64,180519,0,0.0,193,327.75
+Order Item Total,float64,180519,0,0.0,2927,314.6400146
+Order Profit Per Order,float64,180519,0,0.0,21998,91.25
+Order Region,object,180519,0,0.0,23,Southeast Asia
+Order State,object,180519,0,0.0,1089,Java Occidental
+Order Status,object,180519,0,0.0,9,COMPLETE
+Order Zipcode,float64,180519,155679,86.24,609,99301.0
+Product Card Id,int64,180519,0,0.0,118,1360
+Product Category Id,int64,180519,0,0.0,51,73
+Product Description,float64,180519,180519,100.0,0,
+Product Image,object,180519,0,0.0,118,http://images.acmesports.sports/Smart+watch 
+Product Name,object,180519,0,0.0,118,Smart watch 
+Product Price,float64,180519,0,0.0,75,327.75
+Product Status,int64,180519,0,0.0,1,0
+shipping date (DateOrders),object,180519,0,0.0,63701,2/3/2018 22:56
+Shipping Mode,object,180519,0,0.0,4,Standard Class

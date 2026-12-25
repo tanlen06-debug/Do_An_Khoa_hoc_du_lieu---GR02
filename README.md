@@ -1,89 +1,73 @@
-# Đồ án thực tế Khoa học dữ liệu – Nhóm 02
+# Đồ án thực tế Khoa học dữ liệu — Nhóm 02 (GR02)
 
-**Tên đăng ký chính thức:** Phân tích dữ liệu đơn hàng và dự đoán nguy cơ giao hàng trễ trong thương mại điện tử.
+**Tên đề tài:** Phân tích dữ liệu đơn hàng và dự đoán nguy cơ giao hàng trễ trong thương mại điện tử.
 
-**Nguồn dữ liệu:** [Brazilian E-Commerce Public Dataset by Olist](https://www.kaggle.com/datasets/olistbr/brazilian-ecommerce), Brazil 2016–2018. **Hạn hoàn tất nội bộ:** 30/11/2026.
+**Bộ dữ liệu chính thức:** [DataCo Smart Supply Chain for Big Data Analysis](https://www.kaggle.com/datasets/shashwatwork/dataco-smart-supply-chain-for-big-data-analysis) (Mendeley Data DOI: `10.17632/8gx2fvg2k6.5`, giai đoạn **01/2015–01/2018**).  
+**Nhánh làm việc:** `feature/dataco-migration` *(chuyển đổi toàn diện từ bộ dữ liệu Olist cũ sang DataCo).*
 
-**Trạng thái:** Repository gồm **5 notebook cá nhân + 1 notebook FINAL**, tài liệu lý thuyết Markdown và kiểm thử. [Chương 3](reports/chapters/CH03_DATA.md) trình bày kết quả làm sạch và phân tích dữ liệu Olist.
+---
 
-## Phân công và notebook
+## Tóm tắt kết quả chính (Frozen Test, `n = 9.435` đơn hợp lệ)
 
-| Thành viên | Nội dung báo cáo | Notebook | Lý thuyết Markdown |
-|---|---|---|---|
-| **Tấn Lên** | Chương 1, Chương 6, phụ lục, tích hợp + huấn luyện MLP cho mục 4.4 | [01_TAN_LEN](notebooks/01_TAN_LEN_chuong_1_6.ipynb) | [Lý thuyết Ch1/6](docs/theory/01_tan_len_ch1_ch6.md) |
-| **Ngọc Lan** | Chương 2 lý thuyết + train Random Forest; P/R/F1/AP/FP/Top-K Validation | [02_NGOC_LAN](notebooks/02_NGOC_LAN_chuong_2.ipynb) | [Lý thuyết Ch2](docs/theory/02_ngoc_lan_ch2.md) |
-| **Lam Linh** | Chương 3: dữ liệu, EDA, feature | [03_LAM_LINH](notebooks/03_LAM_LINH_chuong_3.ipynb) | [Lý thuyết Ch3](docs/theory/03_lam_linh_ch3.md) |
-| **Trúc Chi** | Chương 4 tạo split, CHỈ fit Dummy, tiếp nhận RF Ngọc Lan và MLP Tấn Lên, chốt Validation | [04_TRUC_CHI](notebooks/04_TRUC_CHI_chuong_4.ipynb) | [Lý thuyết Ch4](docs/theory/04_truc_chi_ch4.md) |
-| **Vĩnh Chi** | Chương 5 đánh giá độc lập cả ba mô hình trên Test, phân tích lỗi | [05_VINH_CHI](notebooks/05_VINH_CHI_chuong_5.ipynb) | [Lý thuyết Ch5](docs/theory/05_vinh_chi_ch5.md) |
-| **Cả nhóm – Tấn Lên tích hợp** | Tổng hợp toàn bộ đồ án sau khi hoàn thành | [06_FINAL](notebooks/06_FINAL_tong_hop_do_an.ipynb) | [Hướng dẫn final](docs/theory/06_final_integration.md) |
+Pipeline đã loại đơn `CANCELED`/`SUSPECTED_FRAUD` (`180.519` dòng → `65.752` đơn duy nhất → **`62.897` đơn hợp lệ**, `57,31%` giao trễ), chia **Temporal Split 70/15/15 có kiểm soát Label Maturity** (`split_id = 5fecbc70414ee4d77635`), sử dụng **17 đặc trưng sạch tại thời điểm đặt đơn (`t0`)** và đánh giá độc lập **4 mô hình**:
 
-[Hướng dẫn chi tiết từng notebook](docs/NOTEBOOK_GUIDE.md) · [Đề cương 6 chương / 27 hạng mục](docs/REPORT_OUTLINE.md) · [Kế hoạch tháng 11](docs/PLAN_NOV2026.md).
+| Mô hình | ROC-AUC | AP | Log-Loss | Brier | ECE | Accuracy ($\tau_{\text{MCC}}$) | Bal. Acc ($\tau_{\text{MCC}}$) | MCC ($\tau_{\text{MCC}}$) |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| **Dummy (Prior)** | 0,5000 | 0,5754 | 0,6817 | 0,2443 | 0,0025 | 0,4246 | 0,5000 | 0,0000 |
+| **Logistic Regression** | 0,7485 | 0,8395 | 0,5384 | 0,1885 | **0,0175** | 0,6959 | 0,7181 | 0,4428 |
+| **Random Forest** ★ | **0,7735** | **0,8561** | **0,5183** | **0,1783** | 0,0446 | **0,7238** | **0,7477** | **0,5047** |
+| **MLP** | 0,7627 | 0,8454 | 0,5362 | 0,1873 | 0,0514 | 0,7137 | 0,7315 | 0,4641 |
+| *Bayes Limit (tham chiếu)* | *0,7747* | *0,8247* | *0,4991* | *0,1742* | — | *0,7238* | *0,7481* | *0,5062* |
 
-## Quy trình triển khai
+- **Champion (chọn trên Validation):** **Random Forest** (`n_estimators=250, min_samples_leaf=5, class_weight=None`, `val_AP = 0,8566`).
+- **Hiệu quả vận hành (Top-K trên Test):** Top **10%** (944 đơn) đạt **Precision 100,0% (Lift 1,74×)**; Top **20%** (1.887 đơn) đạt **Precision 97,24% (Lift 1,69×)**.
+- Xem đầy đủ báo cáo tiếng Việt tại [`reports/README.md`](reports/README.md).
 
-```text
-Tấn Lên (Ch1/Ch6 + MLP cho 4.4) ────────────────────────────┐
-Ngọc Lan (Ch2: lý thuyết + RF/Validation) ───────────────────┤
-Lam Linh  (Ch3: Olist 9 CSV → data cấp đơn)                 │
-        ↓                                                    │
-Trúc Chi (Ch4: split → Dummy + RF/MLP tiếp nhận → Test)      │
-        ↓                                                    │
-Vĩnh Chi  (Ch5: metric, PR Curve, Top-K và lỗi)              │
-        └────────────────────────────────────────────────────┤
-                                                             ↓
-                                              06_FINAL (tổng hợp)
-                                                             ↓
-                                              Báo cáo + Streamlit + bảo vệ
-```
+---
 
-**Thứ tự chạy:** Ch3 Lam Linh → Ch4 Trúc Chi tạo split chung → Ch2 Ngọc Lan train RF và notebook 01 Tấn Lên train MLP trên cùng Train/Validation → Ch4 Trúc Chi CHỈ fit Dummy, nạp RF + MLP và xuất frozen Test → Ch5 Vĩnh Chi kiểm tra 3 model → FINAL. Không fit lại RF/MLP trong Ch4 hoặc model trong FINAL.
+## Cài đặt & tái lập toàn bộ đồ án
 
-## Cài đặt
-
-```bash
-git clone https://github.com/tanlen06-debug/Do_An_Khoa_hoc_du_lieu---GR02.git
-cd Do_An_Khoa_hoc_du_lieu---GR02
+```powershell
+# 1. Cài đặt môi trường
 python -m venv .venv
-# Windows PowerShell
 .venv\Scripts\Activate.ps1
 pip install -r requirements.txt
-jupyter lab
+
+# 2. Đặt 2 tệp CSV DataCo vào data/raw/:
+#    - data/raw/DataCoSupplyChainDataset.csv
+#    - data/raw/DescriptionDataCoSupplyChain.csv
+
+# 3. Chạy pipeline hoàn chỉnh (Ch3 -> Ch4 -> Ch5 + bảng CSV + 13 biểu đồ PNG)
+.venv\Scripts\python.exe src\pipeline_dataco.py
+
+# 4. Chạy bộ kiểm thử tự động
+.venv\Scripts\python.exe -m pytest -q
+
+# 5. Mở Dashboard demo Streamlit tiếng Việt
+.venv\Scripts\streamlit.exe run app\app.py
 ```
 
-Tải 9 tệp CSV từ Kaggle vào `data/raw/` hoặc lấy bản được lưu bằng Git LFS theo [hướng dẫn dữ liệu](data/README.md). Dữ liệu trong `data/processed/` và các tệp mô hình được bàn giao nội bộ.
+---
 
-## Thống nhất chuyên môn
+## Cấu trúc chính của dự án
 
-- **Mốc dự báo:** `order_approved_at`.
-- **Nhãn trễ:** `DATE(actual_delivery) > DATE(estimated_delivery)`; `actual_delivery` chỉ dùng tạo nhãn và kiểm tra hậu nghiệm.
-- **Grain:** một dòng cho mỗi `order_id`.
-- **Temporal split** và fit preprocessing **train-only**; **chọn ngưỡng trên Validation**, Test chỉ đánh giá cuối.
-- **Mô hình:** Dummy tham chiếu, Random Forest (ML), MLP (DL).
-- **Đánh giá:** Precision, Recall, F1, Average Precision (AP), FP và Precision@K/Recall@K.
-- **Giới hạn:** delivered-only, Brazil 2016–2018; dashboard chỉ là **demo hồi cứu**.
+| Thành phần | Nội dung |
+|---|---|
+| [`src/`](src/) | `contracts.py`, `labels.py`, `experiment.py`, **`pipeline_dataco.py`** (pipeline tái lập trọn gói) |
+| [`reports/chapters/`](reports/chapters/) | Báo cáo 6 chương + Phụ lục bằng tiếng Việt (`CH01` → `CH06`, `APPENDIX`) |
+| [`reports/tables/`](reports/tables/) | Toàn bộ bảng CSV kiểm chứng (metrics, Bootstrap CI, Calibration, Bayes Limit, Ablation, Top-K, EDA) |
+| [`reports/figures/`](reports/figures/) | 13 biểu đồ PNG (150 dpi) nhãn tiếng Việt |
+| [`app/`](app/) | Dashboard Streamlit tiếng Việt gồm 4 tab (EDA, Đánh giá 4 mô hình, Top-K, Mô phỏng 1 đơn hàng) |
+| [`notebooks/`](notebooks/) | 6 notebook đồng bộ theo cấu trúc nhóm (`01`–`06`), kiểm tra cú pháp tự động qua CI |
+| [`docs/`](docs/) | `DATA_CONTRACT.md`, `EXPERIMENT_PROTOCOL.md`, `feature_leakage_audit.md`, `label_policy.md`, `FINAL_GIOI_THIEU.md`, `FINAL_MO_HINH_VA_CHI_SO.md` |
+| [`tests/`](tests/) | Kiểm thử hợp đồng dữ liệu, nhãn, giao thức chia tập, metrics, dashboard và tính hợp lệ notebook |
 
-## Quy trình GitHub
+---
 
-Chỉ dùng **`main` làm nhánh gốc có sẵn**. Các thành viên **tự tạo nhánh** từ main lúc bắt đầu làm:
-```bash
-git switch main
-git pull origin main
-git switch -c feature/ten-cua-ban-nhiem-vu
-# sửa file thuộc nhiệm vụ của mình
-git add notebooks/03_LAM_LINH_chuong_3.ipynb
-git commit -m "feat(ch03): implement Olist EDA"
-git push -u origin feature/ten-cua-ban-nhiem-vu
-```
-Tạo Pull Request về main để được review; sau khi merge, xóa nhánh feature không còn dùng. Chi tiết tại [TEAM_WORKFLOW](docs/TEAM_WORKFLOW.md).
-
-**Theo dõi công việc:** [Google Sheet GR02](https://docs.google.com/spreadsheets/d/1bbsNPpLUnJDNtUY-1TLw942ftK-fQfL8t-_j4jZkywY/edit) (tabs 04_BAO_CAO, 06_KE_HOACH, 09_MOC_BAN_GIAO) và [GitHub Issues](https://github.com/tanlen06-debug/Do_An_Khoa_hoc_du_lieu---GR02/issues).
-
-**Kiểm thử code hiện có:** `pytest -q`. Chạy `streamlit run app/app.py` để mở dashboard khung (chưa gắn model khi chưa có kết quả thực nghiệm).
-
-### Phân công huấn luyện chính thức (TV1/TV2/TV4/TV5)
-- **Ngọc Lan – RF:** `ngoc_lan_random_forest.joblib`, `rf_val_predictions.csv`, `rf_metadata.json`.
-- **Tấn Lên (TV1) – MLP:** `tan_len_mlp.joblib`, `mlp_val_predictions.csv`, `mlp_metadata.json`. Trúc Chi dùng các đầu ra này để viết **mục 4.4 Chương 4**.
-- **Trúc Chi (TV4) – chỉ Dummy + tích hợp:** `dummy_truc_chi.joblib`, `champion.joblib`, `test_predictions.csv`, `experiment_metadata.json`.
-- **Vĩnh Chi (TV5) – đánh giá độc lập cả RF/Dummy/MLP trên Test:** `model_metrics.csv`, `topk_analysis.csv`, PR curve và phân tích lỗi.
-
-**Giao thức chung:** [EXPERIMENT_PROTOCOL](docs/EXPERIMENT_PROTOCOL.md). Giữ nguyên 6 chương/27 hạng mục và vị trí mục 4.4 trong Ch4.
+## Phân công nhóm (duy trì cấu trúc GR02)
+- **Tấn Lên:** Chương 1, Chương 6, Phụ lục, mô hình **MLP**, tích hợp Dashboard & `06_FINAL`.
+- **Ngọc Lan:** Chương 2 lý thuyết Toán–ML & huấn luyện **Random Forest**.
+- **Lam Linh:** Chương 3 dữ liệu DataCo, gom nhóm `Order Id`, nhãn, EDA & leakage audit.
+- **Trúc Chi:** Chương 4 chia tập Temporal Split, **Dummy baseline**, tổng hợp & chọn Champion/ngưỡng trên Validation.
+- **Vĩnh Chi:** Chương 5 đánh giá độc lập **4 mô hình** trên Frozen Test, Calibration, Top-K & phân tích lỗi.
+- **Nhóm GR02 (bổ sung Toán–ML):** mô hình **Logistic Regression (L2)**, **Bootstrap 95% CI**, **Bayes Limit** và **Ablation Study**.
