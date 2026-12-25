@@ -1,0 +1,4 @@
+split,n,late_rate,markets,unseen_depts_vs_train
+train,43828,0.5729442365611025,"Africa, Europe, LATAM, Pacific Asia, USCA",0
+validation,9242,0.5677342566544038,"Europe, LATAM",0
+test,9435,0.5754107048224695,"Europe, Pacific Asia",5

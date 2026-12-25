@@ -1,53 +1,53 @@
-table,column,meaning,clean_dtype,part_of_checked_key,missing_after
-orders,order_id,Order code,string,True,0
-orders,customer_id,Single linked customer record code,string,False,0
-orders,order_status,Observed final state,string,False,0
-orders,order_purchase_timestamp,Time of placing order,datetime64[ns],False,0
-orders,order_approved_at,"Time of approval, t0 forecast",datetime64[ns],False,160
-orders,order_delivered_carrier_date,"Time of delivery, transportation, post-mortem",datetime64[ns],False,1783
-orders,order_delivered_customer_date,"At delivery time, used to create labels",datetime64[ns],False,2965
-orders,order_estimated_delivery_date,"Estimated delivery date, used to create labels; feature needs verification",datetime64[ns],False,0
-items,order_id,Order code,string,True,0
-items,order_item_id,Item number in the order,int64,True,0
-items,product_id,Product code,string,False,0
-items,seller_id,Seller code,string,False,0
-items,shipping_limit_date,"Shipping delivery deadline, need to verify at t0",datetime64[ns],False,0
-items,price,"Item price, BRL",float64,False,0
-items,freight_value,"Item shipping fee, BRL",float64,False,0
-customers,customer_id,Single linked customer record code,string,True,0
-customers,customer_unique_id,Customer identification code across orders,string,False,0
-customers,customer_zip_code_prefix,"Postal code prefix, 5-digit string",string,False,0
-customers,customer_city,"City, just normalize the string",string,False,0
-customers,customer_state,Brazil state code,string,False,0
-sellers,seller_id,Seller code,string,True,0
-sellers,seller_zip_code_prefix,"Postal code prefix, 5-digit string",string,False,0
-sellers,seller_city,"City, just normalize the string",string,False,0
-sellers,seller_state,Brazil state code,string,False,0
-products,product_id,Product code,string,True,0
-products,product_category_name,Portuguese directory,string,False,610
-products,product_name_lenght,"Length of product name, original column name",float64,False,610
-products,product_description_lenght,"Description length, original column name",float64,False,610
-products,product_photos_qty,Product photo number,float64,False,610
-products,product_weight_g,Gram weight; <=0 passes NA according to cleaning rules,float64,False,6
-products,product_length_cm,Length cm,float64,False,2
-products,product_height_cm,Height cm,float64,False,2
-products,product_width_cm,Width cm,float64,False,2
-payments,order_id,Order code,string,True,0
-payments,payment_sequential,Order of payment records in the invoice,int64,True,0
-payments,payment_type,Payment type,string,False,0
-payments,payment_installments,"Number of installments, 0 need review",int64,False,0
-payments,payment_value,"Payment value, BRL",float64,False,0
-reviews,review_id,Evaluation code; Do not force the sole across the board,string,True,0
-reviews,order_id,Order code,string,True,0
-reviews,review_score,Rating score 1–5,int64,False,0
-reviews,review_comment_title,"Optional, missing title may be valid",string,False,87658
-reviews,review_comment_message,"Optional, missing content may be valid",string,False,58274
-reviews,review_creation_date,Review creation date,datetime64[ns],False,0
-reviews,review_answer_timestamp,Time to respond to reviews,datetime64[ns],False,0
-geolocation,geolocation_zip_code_prefix,"Postal code prefix, 5-digit string",string,False,0
-geolocation,geolocation_lat,Latitude,float64,False,0
-geolocation,geolocation_lng,Longitude,float64,False,0
-geolocation,geolocation_city,"City, just normalize the string",string,False,0
-geolocation,geolocation_state,Brazil state code,string,False,0
-translation,product_category_name,Portuguese directory,string,True,0
-translation,product_category_name_english,English translation of catalogue,string,False,0
+FIELDS,DESCRIPTION
+Type,:  Type of transaction made
+Days for shipping (real)     ,:  Actual shipping days of the purchased product
+Days for shipment (scheduled),:  Days of scheduled delivery of the purchased product
+Benefit per order,:  Earnings per order placed
+Sales per customer,:  Total sales per customer made per customer
+Delivery Status,":  Delivery status of orders: Advance shipping , Late delivery , Shipping canceled , Shipping on time"
+Late_delivery_risk           ,":  Categorical variable that indicates if sending is late (1), it is not late (0)."
+Category Id,:  Product category code
+Category Name,:  Description of the product category
+Customer City,:  City where the customer made the purchase
+Customer Country,:  Country where the customer made the purchase
+Customer Email,:  Customer's email
+Customer Fname,:  Customer name
+Customer Id,:  Customer ID
+Customer Lname,:  Customer lastname
+Customer Password,:  Masked customer key
+Customer Segment,":  Types of Customers: Consumer , Corporate , Home Office"
+Customer State,:  State to which the store where the purchase is registered belongs
+Customer Street,:  Street to which the store where the purchase is registered belongs
+Customer Zipcode,:  Customer Zipcode
+Department Id,:  Department code of store
+Department Name,:  Department name of store
+Latitude,:  Latitude corresponding to location of store
+Longitude,:  Longitude corresponding to location of store
+Market,":  Market to where the order is delivered : Africa , Europe , LATAM , Pacific Asia , USCA"
+Order City,:  Destination city of the order
+Order Country,:  Destination country of the order
+Order Customer Id,:  Customer order code
+order date (DateOrders),:  Date on which the order is made
+Order Id,:  Order code
+Order Item Cardprod Id,:  Product code generated through the RFID reader
+Order Item Discount,:  Order item discount value
+Order Item Discount Rate     ,:  Order item discount percentage
+Order Item Id,:  Order item code
+Order Item Product Price     ,:  Price of products without discount
+Order Item Profit Ratio,:  Order Item Profit Ratio
+Order Item Quantity,:  Number of products per order
+Sales,:  Value in sales
+Order Item Total  ,:  Total amount per order
+Order Profit Per Order,:  Order Profit Per Order
+Order Region,":  Region of the world where the order is delivered :  Southeast Asia ,South Asia ,Oceania ,Eastern Asia, West Asia , West of USA , US Center , West Africa, Central Africa ,North Africa ,Western Europe ,Northern , Caribbean , South America ,East Africa ,Southern Europe , East of USA ,Canada ,Southern Africa , Central Asia ,  Europe , Central America, Eastern Europe , South of  USA "
+Order State,:  State of the region where the order is delivered
+Order Status,":  Order Status : COMPLETE , PENDING , CLOSED , PENDING_PAYMENT ,CANCELED , PROCESSING ,SUSPECTED_FRAUD ,ON_HOLD ,PAYMENT_REVIEW"
+Product Card Id,:  Product code
+Product Category Id,:  Product category code
+Product Description,:  Product Description
+Product Image,:  Link of visit and purchase of the product
+Product Name,:  Product Name
+Product Price,:  Product Price
+Product Status,":  Status of the product stock :If it is 1 not available , 0 the product is available "
+Shipping date (DateOrders)   ,:  Exact date and time of shipment
+Shipping Mode,":  The following shipping modes are presented : Standard Class , First Class , Second Class , Same Day"

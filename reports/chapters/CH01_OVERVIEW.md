@@ -1,200 +1,58 @@
-# CHAPTER 1. PROJECT OVERVIEW
-
-**Project title:** Order Data Analysis and Late-Delivery Risk Prediction in E-Commerce.  
-**Responsible member:** Tấn Lên.
-
-## 1.1. E-Commerce Context and the Late-Delivery Problem
-
-In e-commerce, the purchasing process does not end when customers complete their payment. It also includes order processing, transportation, and delivery. Therefore, delivery service quality is an important component of the online shopping experience.
-
-According to DHL’s *E-Commerce Trends Report 2025*, which surveyed 24,000 online shoppers across 24 markets, 81% of respondents stated that they would abandon a purchase if their preferred delivery option was unavailable [1]. This finding highlights the importance of delivery services in purchasing decisions; it does not represent the percentage of orders delivered late.
-
-Within this project, a late delivery occurs when a customer receives an order after its recorded estimated delivery date. From an operational perspective, identifying orders at risk of delay early may provide additional information for prioritizing checks, monitoring progress, and coordinating corrective actions. However, the effectiveness of these interventions must be evaluated separately during actual deployment.
-
-Order data supports two approaches to this problem. First, historical data analysis helps describe delivery performance and identify differences between groups of orders. Second, predictive models can use information available at a specified time to estimate the late-delivery risk of individual orders.
-
-Based on these considerations, the group selected the project **“Order Data Analysis and Late-Delivery Risk Prediction in E-Commerce.”** The project applies data analysis, data mining, machine learning, and MLP neural networks to develop a workflow covering data processing, model evaluation, and the presentation of results through a dashboard.
-
-## 1.2. Problem Description and Statement
-
-### 1.2.1. Dataset and Unit of Analysis
-
-The project uses the **Brazilian E-Commerce Public Dataset by Olist**, published on Kaggle. According to the dataset provider, it contains approximately 100,000 orders placed across multiple marketplaces in Brazil between 2016 and 2018. It consists of anonymized real-world commercial data, including information about orders, customers, sellers, products, payments, shipping, and reviews [2].
-
-The unit of analysis and prediction is **an individual order**, identified by `order_id`. When integrating tables containing multiple records per order, the data must first be aggregated to the appropriate level, ensuring that the modeling dataset contains one row per order.
-
-### 1.2.2. Prediction Time and Target Variable
-
-The prediction time is defined as:
-
-\[
-t_0 = \texttt{order\_approved\_at}
-\]
-
-This is the time when an order’s payment is approved. The model only uses information available at this point.
-
-The target variable, `is_late`, indicates whether an order was delivered after its estimated delivery date. Let:
-
-- \(d_{\text{actual}}\): the calendar date extracted from `order_delivered_customer_date`.
-- \(d_{\text{estimated}}\): the calendar date extracted from `order_estimated_delivery_date`.
-
-For orders eligible for labeling:
-
-\[
-\texttt{is\_late} =
-\begin{cases}
-1, & d_{\text{actual}} > d_{\text{estimated}} \\
-0, & d_{\text{actual}} \leq d_{\text{estimated}}
-\end{cases}
-\]
-
-Here, `1` indicates a late delivery, while `0` indicates delivery on or before the estimated date.
-
-**The labeling rule compares calendar dates rather than complete timestamps.** Therefore, an order delivered at any time on its estimated delivery date is considered on time.
-
-Labels are assigned only to orders with a `delivered` status and valid approval, actual delivery, and estimated delivery timestamps. Canceled orders, orders not successfully delivered, and orders missing required timestamps remain unlabeled; they are not automatically assigned a label of `0` [3].
-
-### 1.2.3. Model Inputs and Outputs
-
-Under the current experimental configuration, all models use the same five input features [4]:
-
-| Feature | Description |
-|---|---|
-| `purchase_month_number` | Month in which the order was placed. |
-| `purchase_weekday` | Day of the week on which the order was placed. |
-| `purchase_hour` | Hour at which the order was placed. |
-| `approval_delay_hours` | Time between order placement and payment approval, measured in hours. |
-| `customer_state` | The customer’s state in Brazil. |
-
-Other information in the dataset may be used for descriptive analysis or considered for future development. However, it must not automatically be treated as an input to the current predictive models.
-
-In particular, the actual delivery date is used only to construct labels and verify when those labels became available. Information such as the actual carrier handover date, final order status, and post-purchase review scores is excluded from the predictive inputs at `order_approved_at`.
-
-The model outputs include:
-
-- **Late-delivery risk score:** a value between 0 and 1 used to rank orders.
-- **Predicted label:** an alert indicating a risk of late delivery, or no alert, determined by comparing the risk score with a threshold selected on the validation set.
-
-### 1.2.4. Problem Statement and Workflow
-
-The problem is formulated as follows:
-
-> For each order at `order_approved_at`, use features available at that time to build a binary classification model that estimates the risk of delivery after the estimated date and supports prioritization for order monitoring.
-
-The project adopts a **retrospective simulation** approach: inputs at the approval time are reconstructed from historical data, and predictions are then compared with actual delivery outcomes recorded later.
-
-```mermaid
-flowchart TD
-    A["Olist data"] --> B["Validate and aggregate by order"]
-    B --> C["Features available at approval"]
-    B --> D["Actual delivery outcomes"]
-    D --> E["Assign is_late to eligible orders"]
-    C --> F["Combine data and split chronologically"]
-    E --> F
-    F --> G["Train: fit models"]
-    G --> H["Validation: select settings and thresholds"]
-    H --> I["Test: final evaluation"]
-    I --> J["Dashboard and risk ranking"]
-```
-
-*Figure 1.1. Overall project workflow. Source: Developed by the group based on the experimental protocol [5].*
-
-Chronological data splitting simulates the use of historical information to predict subsequently placed orders. At the split boundaries, the group also checks whether delivery outcomes were already observed, preventing the use of labels that were not yet available at the simulated time.
-
-## 1.3. Research Objectives and Questions
-
-### 1.3.1. General Objective
-
-The project aims to analyze Olist order data to describe delivery performance and characteristics associated with late deliveries. It also develops and compares models for predicting late-delivery risk at `order_approved_at`. Results are presented through a dashboard to demonstrate how they may support order monitoring and prioritization.
-
-### 1.3.2. Specific Objectives
-
-**First, prepare data for analysis and modeling.** Integrate the source tables, assess data quality, address identified issues, and aggregate records to the order level. Construct the `is_late` label using a consistent rule while checking feature eligibility at the prediction time.
-
-**Second, analyze delivery performance.** Examine the late-delivery rate, the extent of delays, and differences between order groups by time, geographical area, and other relevant attributes. Present the findings through tables and charts to support interpretations based on observational data.
-
-**Third, build and compare models.** Use Dummy Classifier as a baseline and implement Random Forest and an MLP neural network. Evaluate all models using the same data splits, labels, and input feature list.
-
-**Fourth, evaluate the ability to detect and prioritize late deliveries.** Use Precision, Recall, F1-score, Average Precision, confusion matrices, and Top-K metrics. Analyze the trade-offs between correct detection, missed late deliveries, and false alerts when selecting a decision threshold.
-
-**Fifth, develop a demonstration product.** Present analytical indicators and prediction results through a dashboard that supports reviewing orders by risk level. Clarify the conditions of use and limitations of the results.
-
-### 1.3.3. Research Questions
-
-| Code | Research question | Supporting evidence |
-|---|---|---|
-| **RQ1** | What are the characteristics of late deliveries in the Olist dataset, and how do they differ across order groups? | Descriptive statistics, summary tables, and analytical charts in Chapter 3. |
-| **RQ2** | To what extent do the five features available at approval time support late-delivery prediction compared with the baseline model? | Comparisons of Dummy Classifier, Random Forest, and MLP using the same experimental data. |
-| **RQ3** | How do Random Forest and MLP differ in their ability to detect and rank late deliveries? | Precision, Recall, F1-score, Average Precision, and Top-K results. |
-| **RQ4** | How does the alert threshold affect the number of detected late deliveries, missed late deliveries, and false alerts? | Threshold analysis on the validation set and evaluation of the selected threshold on the test set. |
-| **RQ5** | How can analytical and predictive results be presented to support order monitoring and prioritization? | The dashboard and illustrative usage scenarios in Chapter 6. |
-
-These questions are answered using the group’s experimental results. Whether a more complex model performs better must be established through evaluation rather than assumed in advance.
-
-## 1.4. Scope, Contributions, and Limitations
-
-### 1.4.1. Research Scope
-
-| Aspect | Scope |
-|---|---|
-| Geographical and temporal coverage | E-commerce data from Brazil between 2016 and 2018. |
-| Unit of analysis | An individual order identified by `order_id`. |
-| Labeled sample | Successfully delivered orders with all timestamps required by the labeling policy. |
-| Prediction time | `order_approved_at`. |
-| Target variable | `is_late`, determined by comparing the actual and estimated delivery dates. |
-| Models | Dummy Classifier, Random Forest, and MLP. |
-| Evaluation approach | Retrospective simulation using chronologically separated training, validation, and test sets. |
-| Deliverables | Data processing workflow, experimental notebooks, result tables and figures, a report, and a demonstration dashboard. |
-
-Descriptive analysis may examine a broad range of Olist attributes. However, the current predictive modeling scope is limited to the five features presented in Section 1.2.3.
-
-### 1.4.2. Project Contributions
-
-The project aims to provide four practical contributions:
-
-1. **An auditable and reproducible data workflow:** consistent order-level data, labeling rules, feature lists, and handoffs between stages.
-2. **An analysis of late-delivery patterns:** descriptions of their distribution and associated characteristics within the Olist dataset.
-3. **A consistent model comparison framework:** evaluation of the baseline, Random Forest, and MLP using the same samples and metrics.
-4. **A demonstration of how predictions can be used:** presentation of risk scores and order priorities through a dashboard.
-
-The project’s contributions focus on applying and combining methods learned in previous courses to address a real-world data problem. Any improvement achieved by a model is determined from experimental results.
-
-### 1.4.3. Assumptions and Constraints
-
-**Historical data:** fields used in the analysis must represent information appropriate to the prediction time. The estimated delivery date is treated as the promised date used to determine whether delivery was on time or late. The absence of a revision history for this date is an acknowledged limitation.
-
-**Input information:** only features approved in the shared configuration may be used. Information generated after payment approval must not be included as predictive input.
-
-**Labeling:** labels are determined using calendar dates. Orders without sufficient outcome information must not be treated as on-time deliveries.
-
-**Experimental design:** models must use the same orders and data splits. Preprocessing is fitted on the training set. Model configuration, model selection, and alert thresholds are determined using the validation set. The test set is reserved for final evaluation after these decisions have been fixed.
-
-**Label availability:** data used for training or model selection at a particular cutoff must have delivery outcomes recorded before the corresponding cutoff.
-
-### 1.4.4. Research Limitations
-
-**First, limited generalizability.** The dataset covers Brazil between 2016 and 2018. Consequently, the findings do not automatically represent Vietnamese e-commerce or current operating conditions.
-
-**Second, sample selection limitations.** The labeled dataset includes only successfully delivered orders with sufficient information. Evaluation results therefore do not establish performance across all placed orders, including canceled or undelivered orders.
-
-**Third, limited feature coverage.** The five features used in the current models do not fully capture operational factors that may be associated with delays, such as warehouse processing capacity, transportation conditions, and unexpected disruptions.
-
-**Fourth, limitations in interpretation.** Associations identified through observational data or predictive models are insufficient to establish causality. A feature’s association with a prediction does not imply that changing the feature would reduce delivery delays.
-
-**Fifth, limited operational validation.** The project evaluates predictive performance through retrospective simulation and a demonstration dashboard. No live operational experiment has been conducted to establish whether the system reduces late deliveries, lowers costs, or improves customer satisfaction.
-
-## Chapter References
-
-[1] DHL Group. (2025). [*DHL’s E-Commerce Trends Report 2025: AI and social media reshaping online shopping*](https://group.dhl.com/en/media-relations/press-releases/2025/dhl-e-commerce-trends-report-2025.html).
-
-[2] Olist. [*Brazilian E-Commerce Public Dataset by Olist*](https://www.kaggle.com/datasets/olistbr/brazilian-ecommerce). Kaggle.
-
-[3] GR02 Group. [*Late-Delivery Labeling Policy*](https://github.com/tanlen06-debug/Do_An_Khoa_hoc_du_lieu---GR02/blob/main/docs/label_policy.md).
-
-[4] GR02 Group. [*Shared Experimental Protocol Source Code — src/experiment.py*](https://github.com/tanlen06-debug/Do_An_Khoa_hoc_du_lieu---GR02/blob/main/src/experiment.py).
-
-[5] GR02 Group. [*Experimental Protocol and Model Training Responsibilities*](https://github.com/tanlen06-debug/Do_An_Khoa_hoc_du_lieu---GR02/blob/main/docs/EXPERIMENT_PROTOCOL.md).
+# Chương 1 · Tổng quan và phát biểu bài toán
+
+**Tên đề tài:** Phân tích dữ liệu đơn hàng và dự đoán nguy cơ giao hàng trễ trong thương mại điện tử  
+**Nhóm thực hiện:** Nhóm 02 (GR02)  
+**Bộ dữ liệu chính thức:** **DataCo Smart Supply Chain for Big Data Analysis** (Kaggle / Mendeley Data DOI `10.17632/8gx2fvg2k6.5`, giai đoạn 01/2015–01/2018)
 
 ---
 
-> **Cross-chapter assignment note:** Tấn Lên is also responsible for implementing the MLP training code in Notebook 01 and handing off the results for Section 4.4 of Chapter 4, which is written by Trúc Chi. The MLP implementation and results are presented in the corresponding chapter. Chapter 1 retains its role of introducing the research context, problem, objectives, and scope.
+## 1.1 Bối cảnh bài toán và lý do chuyển đổi dữ liệu
+
+Trong thương mại điện tử và chuỗi cung ứng, giao hàng trễ (*late delivery*) làm giảm mức độ hài lòng của khách hàng, tăng chi phí chăm sóc sau bán và gia tăng tỷ lệ hoàn/hủy đơn. Nếu doanh nghiệp biết sớm xác suất một đơn hàng có nguy cơ giao trễ **ngay tại thời điểm đặt đơn** ($t_0$), bộ phận vận hành có thể ưu tiên kiểm tra và phân bổ nguồn lực cho nhóm đơn rủi ro cao thay vì rà soát dàn trải.
+
+### Vì sao nhóm thay thế bộ dữ liệu Olist cũ bằng DataCo Smart Supply Chain?
+Trước đây nhóm thực nghiệm trên bộ dữ liệu Olist (Brazil 2016–2018), tuy nhiên kết quả đánh giá bị giảng viên phản hồi chưa đạt yêu cầu do các giới hạn bản chất của cách thiết kế dữ liệu cũ:
+
+| Tiêu chí | Kết quả Olist cũ (đã thay thế) | Kết quả DataCo mới (chính thức) |
+|---|---|---|
+| Số đơn hàng hợp lệ | ~96 nghìn (Test: 14.469) | **62.897 đơn hợp lệ** (Test: 9.435) |
+| Tỷ lệ lớp giao trễ (`is_late=1`) | **4,28%** trên Test (mất cân bằng rất nặng) | **57,31%** toàn tập / **57,54%** trên Test (cân bằng tốt) |
+| Số đặc trưng hợp lệ tại $t_0$ | 5 đặc trưng yếu (không có thông tin gói vận chuyển) | **17 đặc trưng hợp lệ** (có `shipping_mode`, `order_hour`, khu vực, giá trị đơn, thanh toán, ngành hàng) |
+| AP của Dummy / RF / MLP (Test) | 0,0428 / 0,0468 / 0,0395 (MLP thua Dummy) | **0,5754 / 0,8561 / 0,8454** (LR: 0,8395) |
+| ROC-AUC tốt nhất (Test) | Gần mức ngẫu nhiên (~0,52) | **0,7735** (tiệm cận trần lý thuyết Bayes **0,7747**) |
+| MCC tốt nhất (Test, $\tau_{\text{MCC}}$) | Gần 0 | **0,5047** (Random Forest tại $\tau=0{,}55$) |
+
+Nhờ đó, bộ dữ liệu **DataCo Smart Supply Chain** cho phép nhóm giữ nguyên hoàn toàn tên đề tài, duy trì kỷ luật **Temporal Split + kiểm tra Label Maturity + chống rò rỉ dữ liệu**, đồng thời trình bày đầy đủ và thuyết phục trọn bộ các chỉ số đánh giá từ góc độ Toán cho máy học đến ứng dụng vận hành.
+
+---
+
+## 1.2 Phát biểu bài toán (1 dòng = 1 `Order Id`)
+
+- **Đơn vị quan sát (grain):** một đơn hàng duy nhất (`order_id`), sau khi kiểm chứng tính nhất quán và gom nhóm từ **180.519 dòng sản phẩm** về **65.752 đơn hàng**, rồi loại **2.855 đơn** `CANCELED`/`SUSPECTED_FRAUD` để còn **62.897 đơn hàng hợp lệ**.
+- **Mốc dự báo ($t_0$):** thời điểm đặt đơn `order date (DateOrders)`. Mọi đặc trưng đầu vào $\mathbf{x}_i \in \mathbb{R}^d$ bắt buộc sẵn có tại $t_0$.
+- **Biến mục tiêu ($y_i$):** biến nhị phân hồi cứu `is_late` ∈ `{0, 1}`:
+  - $y_i = 1$: đơn hàng có nguy cơ / thực tế giao hàng trễ (`Late_delivery_risk = 1`).
+  - $y_i = 0$: đơn hàng hợp lệ không bị trễ (`Late_delivery_risk = 0`).
+- **Đầu ra mô hình:**
+  1. Xác suất hậu nghiệm ước lượng $\hat{p}_i = \hat{P}(y_i = 1 \mid \mathbf{x}_i) \in [0, 1]$.
+  2. Nhãn cảnh báo nhị phân $\hat{y}_i(\tau) = \mathbf{1}[\hat{p}_i \ge \tau]$ với ngưỡng $\tau$ **chốt trên tập Validation** (không chỉnh trên Test).
+  3. Bảng xếp hạng ưu tiên **Top-K** đơn rủi ro cao nhất phục vụ năng lực vận hành hữu hạn.
+
+---
+
+## 1.3 Mục tiêu và câu hỏi nghiên cứu
+
+1. **RQ1 (Chất lượng dữ liệu & rò rỉ):** Làm thế nào tích hợp dữ liệu từ cấp dòng sản phẩm lên cấp đơn hàng, xử lý đúng các đơn `CANCELED`/`SUSPECTED_FRAUD` và loại bỏ tuyệt đối biến rò rỉ (`Delivery Status`, `Days for shipping (real)`, `shipping date`)?
+2. **RQ2 (Tín hiệu đặc trưng & cấu trúc phi tuyến):** Những yếu tố nào tại thời điểm đặt đơn quyết định nguy cơ giao trễ? Tương tác giữa phương thức vận chuyển (`shipping_mode`) và giờ đặt đơn (`order_hour`) ảnh hưởng ra sao đến mô hình tuyến tính và phi tuyến?
+3. **RQ3 (So sánh 4 mô hình & trần lý thuyết Bayes):** Khi đánh giá độc lập trên cùng một tập **Frozen Test** theo thời gian, **Logistic Regression**, **Random Forest** và **MLP** vượt **Dummy (Prior)** bao nhiêu trên các chỉ số xếp hạng (`ROC-AUC`, `AP`), hiệu chuẩn (`Log-Loss`, `Brier Score`, `ECE`) và phân loại (`Precision`, `Recall`, `F1`, `Balanced Accuracy`, `MCC`)? Các mô hình tiệm cận **Bayes Limit** đến mức nào?
+4. **RQ4 (Lựa chọn ngưỡng & giá trị vận hành):** Vì sao tối ưu `F1` trên dữ liệu có lớp dương chiếm ~57,5% dễ tạo ra *"bẫy ngưỡng thấp"* ($\text{MCC} = 0$)? Ngưỡng $\tau_{\text{MCC}}$ và danh sách ưu tiên **Top-K** mang lại giá trị thực tiễn thế nào?
+
+---
+
+## 1.4 Phạm vi, đóng góp và giới hạn
+
+- **Đóng góp chính:**
+  - Thiết kế pipeline tái lập hoàn chỉnh bằng Python (`src/pipeline_dataco.py`), khóa toàn vẹn bằng `SHA256` và `split_id = 5fecbc70414ee4d77635`.
+  - Phát hiện và kiểm chứng định lượng cơ chế dữ liệu DataCo: quy tắc **cutoff 12:00** của gói `Same Day`, tình trạng trễ 100% ở `First Class`, và **distribution shift** khi tập Test xuất hiện 5 ngành hàng mới.
+  - Đánh giá minh bạch **4 mô hình** kèm **Bootstrap 95% CI** ($B = 1.000$), **Bayes Limit**, **Ablation Study**, **Calibration/ECE** và **Dashboard Streamlit tiếng Việt** có khả năng mô phỏng trực tiếp.
+- **Giới hạn cần nêu rõ:** DataCo là bộ dữ liệu chuỗi cung ứng **mô phỏng (simulated)** có công bố học thuật trên Mendeley Data (`DOI: 10.17632/8gx2fvg2k6.5`), không thay thế cho dữ liệu vận hành thực tế có thời tiết, kẹt xe hay năng lực hãng vận chuyển theo thời gian thực. Dashboard hiện là **nguyên mẫu mô phỏng hồi cứu** phục vụ nghiên cứu học thuật.

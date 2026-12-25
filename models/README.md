@@ -1,14 +1,8 @@
-# Model artifacts
+# Thư mục mô hình (`models/`) — DataCo Smart Supply Chain
 
-Lưu model, pipeline, scaler/encoder đã huấn luyện trên máy/Drive nội bộ được cho phép. File binary như `.pkl`, `.joblib` được bỏ qua bởi .gitignore.
-
-Với mỗi mô hình đã chốt, ghi vào báo cáo/Issue: phiên bản dataset, feature list, split cutoff, seed, scores Test, file artifact có kiểm soát và cách tải. Không sử dụng Test để chọn ngưỡng.
-
-## Artifacts theo người huấn luyện (được tạo sau khi chạy dữ liệu thật)
-- Ngọc Lan: `ngoc_lan_random_forest.joblib` và RF Validation file/metadata trong `data/processed/`.
-- Trúc Chi: `dummy_truc_chi.joblib`, `champion.joblib`, frozen Test predictions; chỉ fit Dummy.
-- Vĩnh Chi: kiểm tra lại cả ba model và báo Test metrics (không huấn luyện model mới).
-
-**Từ 12/11/2026:** MLP không thuộc Trúc Chi. Tấn Lên (TV1) tạo `tan_len_mlp.joblib`; Trúc Chi (TV4) chỉ fit `dummy_truc_chi.joblib`, nhận RF Ngọc Lan + MLP Tấn Lên và xuất champion/frozen Test. Tên file `mlp_truc_chi.joblib` là tên cũ, không sử dụng trong pipeline mới.
-
-**Chỉ dùng MLP từ Tấn Lên:** `tan_len_mlp.joblib` và metadata/Validation đã bàn giao.
+Các tệp `.joblib` được sinh tự động bởi `src/pipeline_dataco.py` và **không commit lên GitHub** (xem `.gitignore`):
+- `dummy_truc_chi.joblib` — `DummyClassifier(strategy="prior")`
+- `logistic_regression.joblib` — `LogisticRegression(C=5.0, penalty="l2")`
+- `ngoc_lan_random_forest.joblib` — `RandomForestClassifier(n_estimators=250, min_samples_leaf=5, class_weight=None)`
+- `tan_len_mlp.joblib` — `MLPClassifier(hidden_layer_sizes=(32,), alpha=0.001, early_stopping=True)`
+- `champion.joblib` — bản sao của mô hình **Champion** (**Random Forest**, `val_AP = 0,8566`)

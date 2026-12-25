@@ -1,0 +1,4 @@
+customer_segment,orders,late_orders,late_rate
+Consumer,32614,18672,0.5725148709143313
+Corporate,19017,10871,0.5716464216227586
+Home Office,11266,6505,0.5774010296467247

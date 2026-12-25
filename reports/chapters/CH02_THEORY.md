@@ -1,727 +1,155 @@
-CH02 THEORY
-Owner: Ngọc Lan. Status: Chapter 2 is being finalized; Random Forest has been trained and evaluated on the Validation set and is awaiting acceptance review.
-2.1 Foundations of E-Commerce Logistics
-2.1.1. Definition and Characteristics of E-Commerce Logistics
-Logistics is the process of organizing, managing, and coordinating activities related to the movement and storage of goods and information from suppliers to consumers.
+# Chương 2 · Cơ sở Toán cho máy học, thuật toán và chỉ số đánh giá
 
-In e-commerce, logistics includes not only transportation but also order receipt, warehouse management, packaging, delivery, and returns processing. According to Savills Vietnam, e-logistics connects online sales activities with the process of delivering goods to customers.
+Chương này trình bày chặt chẽ cơ sở toán học nối trực tiếp giữa **Toán cho máy học** (đại số tuyến tính, giải tích/tối ưu hóa, xác suất–thống kê) với **4 mô hình thực nghiệm** và **bộ chỉ số đánh giá đầy đủ** của đồ án.
 
-Compared with traditional logistics, e-commerce logistics often handles numerous small orders, distributes them to different delivery locations, and must meet customers' delivery-time expectations.
+---
 
-For this project, e-commerce logistics provides the direct context for predicting late-delivery risk. Analyzing order data helps the group investigate factors potentially associated with delivery progress and develop an early-warning model.
-2.1.2. Order Processing and Delivery Workflow
-E-commerce order fulfillment involves several activities, including receiving orders, confirming payment, preparing products, packaging, handing orders over to carriers, and delivering them to customers.
+## 2.1 Khung bài toán học có giám sát và giới hạn Bayes
 
-In the Brazilian E-Commerce Public Dataset by Olist, the order lifecycle can be described using the following timestamps:
-1. order_purchase_timestamp: The time when the customer places the order.
-2. order_approved_at: The time when the order is approved.
-3. order_delivered_carrier_date: The time when the order is handed over to the carrier.
-4. order_delivered_customer_date: The time when the customer actually receives the order.
-The dataset also includes order_estimated_delivery_date, which represents the estimated delivery date.
+Cho tập dữ liệu $\mathcal{D} = \{(\mathbf{x}_i, y_i)\}_{i=1}^{n}$ với $\mathbf{x}_i \in \mathbb{R}^d$ (sau khi điền thiếu, chuẩn hóa biến số và mã hóa one-hot biến phân loại) và $y_i \in \{0, 1\}$. Với phân phối chưa biết $P(\mathbf{X}, Y)$, mục tiêu là học hàm ước lượng xác suất hậu nghiệm:
 
-These timestamps help the group examine the delivery process and determine whether an order was delivered on time.
+$$
+\eta(\mathbf{x}) = P(Y = 1 \mid \mathbf{X} = \mathbf{x}) \in [0, 1].
+$$
 
-However, not all information can be used as model input. The project selects order_approved_at as the prediction time; therefore, information that becomes available only after approval must not be included among the predictive features.
-2.1.3. Delivery Time and Service-Level Performance
-Delivery time represents the period between a customer's purchase and receipt of the product. In logistics, monitoring processing and delivery times is important for service quality.
+Theo lý thuyết quyết định Bayes, dưới hàm mất mát `0–1`, bộ phân loại tối ưu hóa xác suất đúng là:
 
-According to IBM, a Service Level Agreement (SLA) is an agreement that defines service standards, required performance levels, and the responsibilities of the parties involved.
+$$
+f^*(\mathbf{x}) = \mathbf{1}\!\left[\eta(\mathbf{x}) \ge \frac{1}{2}\right],
+\qquad
+R^* = \mathbb{E}_{\mathbf{X}}\!\left[\min(\eta(\mathbf{X}),\, 1 - \eta(\mathbf{X}))\right].
+$$
 
-Within the Olist study, the group uses estimated and actual delivery dates to determine whether an order was delivered late. This is a measurement convention adopted for the project; it does not imply that the dataset provides a complete SLA contract.
+Giá trị $R^*$ là **sai số Bayes bất khả giảm (irreducible error)**: không một mô hình nào chỉ sử dụng $\mathbf{X}$ tại thời điểm $t_0$ có thể vượt qua giới hạn này. Tương tự, với hàm mất mát **Brier Score**, độ rủi ro nhỏ nhất chính là phương sai có điều kiện trung bình $\mathbb{E}[\eta(\mathbf{X})(1-\eta(\mathbf{X}))]$. Nhóm dùng chính nguyên lý này ở Chương 5 để kiểm chứng xem **Random Forest** và **MLP** đã tiệm cận trần lý thuyết của dữ liệu DataCo hay chưa.
 
-For successfully delivered orders with sufficient information for labeling, the target variable is_late is defined as follows:
-- is_late = 1: The actual delivery date is later than the estimated delivery date.
-- is_late = 0: The actual delivery date is earlier than or equal to the estimated delivery date.
-The two timestamps are compared using their calendar-date components (DATE), rather than directly comparing hours and minutes.
+---
 
-Orders that have not been successfully delivered or lack required information must not automatically be assigned a label of 0.
-2.1.4. Factors Associated with Late-Delivery Risk
-Late-delivery risk may be associated with factors such as the delivery region, order placement time, product characteristics, item quantity, and the processing capacity of the delivery system.
+## 2.2 Cơ sở toán học của 4 mô hình
 
-In the Olist dataset, some of these factors can be investigated through order, customer, seller, product, and timestamp data.
+### 2.2.1 Dummy Classifier (Baseline theo xác suất tiên nghiệm — Trúc Chi)
+Mô hình đối chứng chỉ học tỷ lệ giao trễ trên tập Train:
 
-However, an association between a factor and late deliveries in historical data is insufficient to conclude that the factor directly causes delays.
+$$
+\hat{p}_{\text{Dummy}}(\mathbf{x}) = \hat{\pi} = \frac{1}{n_{\text{tr}}} \sum_{i \in \text{Train}} y_i.
+$$
 
-Furthermore, information available only after approval, or whose availability time has not been verified, must not be used as a training feature without authorization.
+Vì điểm dự đoán là hằng số nên $\text{ROC-AUC} = 0{,}5000$, $\text{AP}$ bằng đúng tỷ lệ dương của tập đánh giá, và khi dự đoán toàn bộ là lớp dương hoặc âm thì $\text{MCC} = 0$. Mọi mô hình có giá trị phải vượt rõ ràng mốc này.
 
-Under the group's experimental protocol, Random Forest uses five agreed input features:
-- purchase_month_number
-- purchase_weekday
-- purchase_hour
-- approval_delay_hours
-- customer_state
-These five features are used to predict late-delivery risk at the time an order is approved.
-2.1.5. The Role of Data Analysis in Late-Delivery Risk Prediction
-Data generated during purchasing and delivery processes can help businesses monitor operations, identify trends, and investigate factors associated with delivery quality.
+### 2.2.2 Logistic Regression với chuẩn hóa L2 (Tuyến tính / GLM — bổ sung Toán–ML)
+Mô hình giả định **log-odds** là hàm tuyến tính của đặc trưng:
 
-In this project, the group uses historical Olist data to formulate a binary classification problem for predicting late-delivery risk.
+$$
+\log \frac{p_i}{1 - p_i} = \mathbf{w}^\top \mathbf{x}_i + b,
+\qquad
+\hat{p}_i = \sigma(z_i) = \frac{1}{1 + e^{-z_i}}, \quad z_i = \mathbf{w}^\top \mathbf{x}_i + b.
+$$
 
-Random Forest and MLP are used to learn relationships between input features and the is_late label, while Dummy Classifier serves as a reference model.
+Ước lượng hợp lý cực đại (MLE) có ràng buộc L2 (*Ridge penalty*, với $C = 1/\lambda$ trong scikit-learn) tương đương bài toán tối ưu **lồi toàn cục**:
 
-Predictions can be investigated as a basis for creating a list of orders requiring priority monitoring. However, their practical applicability must be assessed using actual experimental results, particularly the number of false alerts and the proportion of late orders detected.
+$$
+\min_{\mathbf{w}, b} \; \mathcal{L}_{\text{LR}}(\mathbf{w}, b)
+= -\frac{1}{n}\sum_{i=1}^{n}\left[y_i \log \hat{p}_i + (1 - y_i)\log(1 - \hat{p}_i)\right]
++ \frac{1}{2nC}\|\mathbf{w}\|_2^2.
+$$
 
-The Olist data mainly reflects operations in Brazil between 2016 and 2018. Therefore, the findings do not automatically represent current e-commerce platforms or the Vietnamese market.
+Nhờ đạo hàm $\frac{\partial \mathcal{L}}{\partial \mathbf{w}} = \frac{1}{n}\mathbf{X}^\top(\hat{\mathbf{p}} - \mathbf{y}) + \frac{1}{nC}\mathbf{w}$ và ma trận Hessian nửa xác định dương $\mathbf{H} = \frac{1}{n}\mathbf{X}^\top \mathbf{D} \mathbf{X} + \frac{1}{nC}\mathbf{I}$ (với $D_{ii} = \hat{p}_i(1-\hat{p}_i)$), thuật toán `L-BFGS` hội tụ ổn định về nghiệm tối ưu duy nhất. Mỗi hệ số $w_j$ cho diễn giải trực tiếp qua **tỷ số chênh (*odds ratio*)** $e^{w_j}$.
 
-Main references for Section 2.1:
-- Savills Vietnam – E-Commerce Logistics
-- IBM – Service Level Agreement
-- Brazilian E-Commerce Public Dataset by Olist
-- [DATA_CONTRACT.md – The Group's Data and Labeling Conventions](../../docs/DATA_CONTRACT.md)
-2.2 Data Mining and EDA
-2.2.1. Overview of Data Mining and EDA
-Data Mining is the process of using statistical methods and algorithms to discover characteristics, patterns, or useful information from data. In this project, data mining helps the group examine information related to orders, delivery operations, and late-delivery risk.
+**Hạn chế cấu trúc:** vì $z_i$ chỉ là tổ hợp cộng tuyến tính, Logistic Regression thuần **không tự học được tương tác phi tuyến** (chẳng hạn `shipping_mode = Same Day` kết hợp `order_hour >= 12`), trừ khi bổ sung rõ ràng biến tương tác (được kiểm chứng trong Ablation Study ở Chương 5).
 
-Exploratory Data Analysis (EDA) is used to investigate the structure, distributions, quality, and anomalies of the data before building predictive models.
+### 2.2.3 Random Forest Classifier (Ngọc Lan)
+Random Forest huấn luyện $B = 250$ cây quyết định trên các mẫu bootstrap độc lập. Tại mỗi nút $t$, thuật toán chọn ngẫu nhiên một tập con đặc trưng và tìm phép tách tối đa hóa độ giảm **chỉ số Gini**:
 
-For the Olist dataset, EDA and data quality checks help identify missing values, duplicate records, differences in data types, and fields requiring further processing.
+$$
+G(t) = 1 - \sum_{c \in \{0,1\}} p(c \mid t)^2,
+\qquad
+\Delta G = G(t) - \frac{n_L}{n_t} G(L) - \frac{n_R}{n_t} G(R).
+$$
 
-However, descriptive findings reflect only the characteristics observed in historical data and do not provide sufficient evidence to establish cause-and-effect relationships.
-2.2.2. Raw Data Quality Assessment Method – T05
-In Task T05, Ngọc Lan works with Lam Linh to assess the quality of the nine CSV files in the Brazilian E-Commerce Public Dataset by Olist.
+Xác suất dự đoán cuối là trung bình cộng trên $B$ cây:
 
-The assessment is performed using Pandas methods, including read_csv(), isna(), duplicated(), dtypes, nunique(), describe(), and value_counts().
+$$
+\hat{p}_{\text{RF}}(\mathbf{x}) = \frac{1}{B}\sum_{b=1}^{B} \hat{p}_b(y = 1 \mid \mathbf{x}).
+$$
 
-The group summarizes row counts, column counts, missing values, duplicate records, data types, and selected anomalous values for each table. The results are compiled into QA tables to inform the subsequent data cleaning and integration stages.
+Điểm mạnh then chốt trên bài toán này là: **(1)** cây quyết định tự động học được phép tách bậc thang phi tuyến kiểu `shipping_mode = Same Day AND order_hour >= 12` mà không cần tạo biến tương tác thủ công; **(2)** sử dụng `class_weight=None` trên dữ liệu cân bằng tương đối (57/43) giúp **bảo toàn xác suất hậu nghiệm thực tế** cho Log-Loss, Brier Score và Calibration.
 
-Table 2.1. Summary of Data Profiling Results for the Nine Olist Tables
-Data table	Rows	Columns	Missing cells	Fully duplicate rows
-orders	99,441	8	4,908	0
-customers	99,441	5	0	0
-items	112,650	7	0	0
-payments	103,886	5	0	0
-reviews	99,224	7	145,903	0
-products	32,951	9	2,448	0
-sellers	3,095	4	0	0
-geolocation	1,000,163	5	0	261,831
-translation	71	2	0	0
+### 2.2.4 Multilayer Perceptron — MLP (Tấn Lên)
+MLP là mạng nơ-ron truyền thẳng với hàm kích hoạt phi tuyến `ReLU` tại các lớp ẩn và `sigmoid` ở đầu ra:
 
+$$
+\mathbf{h}^{(0)} = \mathbf{x}', \qquad
+\mathbf{h}^{(l)} = \operatorname{ReLU}\!\left(\mathbf{W}_l \mathbf{h}^{(l-1)} + \mathbf{b}_l\right), \qquad
+\hat{p}_{\text{MLP}}(\mathbf{x}) = \sigma\!\left(\mathbf{w}^\top \mathbf{h}^{(L)} + b\right).
+$$
 
-Source: Actual execution results from Task T05, Notebook 02 – Ngọc Lan, using Olist data.
+Mạng tối ưu hóa hàm **Binary Cross-Entropy + chuẩn hóa Frobenius L2**:
 
-The table shows substantial differences in the sizes of the raw data tables. The geolocation table contains the largest number of records, while the translation table contains only 71 rows.
+$$
+\mathcal{L}_{\text{MLP}}
+= -\frac{1}{n}\sum_{i=1}^{n}\left[y_i \log \hat{p}_i + (1 - y_i)\log(1 - \hat{p}_i)\right]
++ \frac{\alpha}{2n}\sum_{l}\|\mathbf{W}_l\|_F^2
+$$
 
-A total of 52 columns were examined. Missing values are concentrated mainly in the orders, reviews, and products tables. The geolocation table contains a large number of fully duplicate rows, which require consideration during data processing.
-2.2.3. Analysis of Missing Values and Duplicate Rows
-a. Missing values in the orders table
+bằng thuật toán **Adam** (cập nhật momentum bậc 1 và bậc 2 theo mini-batch 256) kết hợp **early stopping** trên 10% giữ lại nội bộ của tập Train. Vì sử dụng hàm mất mát không lồi theo $\mathbf{W}_l$, MLP có thể xấp xỉ bề mặt quyết định phi tuyến nhưng phụ thuộc chuẩn hóa đầu vào (`StandardScaler` fit train-only) và dễ có độ sai lệch hiệu chuẩn cao hơn Logistic Regression.
 
-The orders table contains 4,908 missing cells, including:
-- order_delivered_customer_date: 2,965 missing values.
-- order_delivered_carrier_date: 1,783 missing values.
-- order_approved_at: 160 missing values.
-These fields correspond to timestamps in the order processing and delivery workflow. Sample eligibility and information completeness must therefore be checked before assigning late-delivery labels.
+---
 
-Not every missing value can be assumed to be an error, as some orders may not have completed the delivery process when the data was recorded.
+## 2.3 Cơ sở toán học của 4 nhóm chỉ số đánh giá
 
-b. Missing values in the reviews table
-
-The reviews table contains 145,903 missing cells. In particular, review_comment_title has 87,656 missing values, and review_comment_message has 58,247 missing values.
-
-These are optional comment fields. Consequently, entire records should not automatically be removed simply because customers did not enter a review title or message.
-
-Furthermore, review information recorded after the transaction is unsuitable as model input for predictions made immediately upon order approval.
-
-c. Missing values in the products table
-
-The products table contains 2,448 missing cells related to product categories, name length, description length, the number of photos, and certain dimensions and weight measurements.
-
-The treatment of these missing values should reflect the meaning of each attribute. Values should not be imputed, nor records removed, without first assessing the impact on the analysis.
-
-d. Duplicate records in the geolocation table
-
-The geolocation table contains 261,831 fully duplicate rows.
-
-In addition to exact duplicates, the geolocation table may contain multiple records for the same ZIP code prefix. Its structure must therefore be examined, and appropriate aggregation performed before joining it to other tables.
-
-Directly joining tables with one-to-many relationships without monitoring row counts can distort order-level statistics.
-
-In Task T05, Ngọc Lan only records and reports data quality issues. Cleaning, integration, and the handling of anomalies are part of Lam Linh's Chapter 3 workflow.
-2.2.4. Key Validation and Anomalous Value Checks
-In addition to summarizing missing values and duplicate records, Task T05 applies eight data quality rules.
-
-Table 2.2. Results of Key Validation and Anomalous Value Checks
-Table	Check	Violating rows
-orders	Missing order_id	0
-orders	Duplicate order_id	0
-items	Negative product prices	0
-items	Negative freight charges	0
-items	Duplicate composite key: order_id, order_item_id	0
-reviews	Review scores outside the range 1–5	0
-payments	Negative payment values	0
-payments	Duplicate composite key: order_id, payment_sequential	0
-
-
-Source: ngoc_lan_t05_checks.csv, containing Ngọc Lan's actual validation results.
-
-None of the eight checks detected violating rows. This confirms several basic validity conditions for keys and numerical values.
-
-However, these results do not mean that the entire dataset is clean. Other issues, including missing values, duplicate geolocation records, and the consistency of timestamps, still require assessment during data processing.
-2.2.5. Descriptive Statistics and the Role of EDA
-In addition to data quality checks, the group calculates descriptive statistics for product prices, freight charges, payment values, and order status.
-
-The T05 results show a median product price of BRL 74.99, a median freight charge of BRL 16.26, and a median payment value of BRL 100.
-
-These values describe the distributions of their respective fields. However, product prices and freight charges are summarized at the order-item level, rather than as total values per order.
-
-The raw orders table contains 96,478 records with the status delivered. This is not the final number of orders used for modeling, because sample selection also requires complete approval and delivery information to construct labels.
-
-More detailed exploratory analysis, including order distributions over time, customer regions, sellers, and value groups, is conducted by Lam Linh in Chapter 3.
-
-The Chapter 3 EDA findings help the group better understand the data and discuss characteristics associated with late-delivery risk. Nevertheless, model feature selection must still comply with the order_approved_at prediction time and the agreed feature list.
-2.2.6. Summary of T05 Data Quality Findings
-Task T05 completed raw data quality assessment across all nine Olist CSV tables, covering a total of 52 columns.
-
-The main findings include missing values in the orders, reviews, and products tables and 261,831 fully duplicate rows in the geolocation table. Meanwhile, the eight key and anomalous-value checks detected no violations.
-
-The results are saved in three files:
-- [QA Summary Table](../tables/ngoc_lan_t05_summary.csv)
-- [Column-Level QA Table](../tables/ngoc_lan_t05_columns.csv)
-- [Anomalous Value Check Table](../tables/ngoc_lan_t05_checks.csv)
-These tables are used to cross-check data quality with Lam Linh. Ngọc Lan does not independently modify the raw data or repeat the cleaning, integration, and labeling tasks assigned to Chapter 3.
-
-Data source: Brazilian E-Commerce Public Dataset by Olist. The source code and experimental results are presented in [Chapter 2 Notebook – Ngọc Lan](../../notebooks/02_NGOC_LAN_chuong_2.ipynb).
-2.3 ML and DL Algorithms
-2.3.1. Overview of Machine Learning and Binary Classification
-Machine Learning (ML) is a field of artificial intelligence in which models are developed to learn patterns from data and make predictions for new cases.
-
-In the project "Order Data Analysis and Late-Delivery Risk Prediction in E-Commerce," the group uses Supervised Learning to address a binary classification problem.
-
-The target variable is is_late, which has two values:
-- is_late = 0: The order is not delivered late.
-- is_late = 1: The order is delivered late.
-The model aims to estimate the probability of late delivery using information available when the order is approved (order_approved_at).
-
-The group selects three methods: Dummy Classifier, Random Forest, and a Multilayer Perceptron (MLP) neural network. Dummy Classifier serves as a reference model, while Random Forest and MLP are used to investigate the ability to learn from the data.
-2.3.2. Dummy Classifier
-Dummy Classifier is a simple classification model commonly used to establish a baseline when evaluating machine learning algorithms.
-
-Unlike models that learn relationships between features and labels, Dummy Classifier makes predictions according to a fixed rule, such as predicting the most frequent class or using class proportions in the training data.
-
-In the Olist problem, Dummy Classifier establishes a baseline performance level. If a complex model such as Random Forest or MLP does not improve upon Dummy, the group needs to reconsider its effectiveness.
-
-Because the data is imbalanced between late and non-late orders, a reference model is particularly important to avoid overestimating performance based solely on Accuracy.
-
-Under the group's division of responsibilities, Trúc Chi directly trains Dummy Classifier on the shared Train set and provides Validation results for comparison with the other models.
-
-Ngọc Lan does not retrain Dummy in the Chapter 2 notebook and only uses the appropriate reference results when discussing Random Forest.
-2.3.3. Random Forest
-Random Forest is an Ensemble Learning algorithm introduced by Breiman (2001). It combines multiple decision trees to produce a collective prediction rather than relying on a single tree.
-
-During training, Random Forest uses Bootstrap Sampling, which draws random samples with replacement from the training data to build decision trees. It also randomly selects subsets of features at node splits.
-
-For classification, Random Forest prediction probabilities are obtained by aggregating probabilities from the individual trees.
-
-Advantages of Random Forest:
-- Can learn nonlinear relationships between features and the target variable.
-- Suitable for experimentation with tabular data.
-- Can be combined with missing-value handling and categorical encoding in a Pipeline.
-- Combining multiple trees reduces dependence on any individual decision tree.
-Limitations of Random Forest:
-- Can require considerable training time and memory when many trees are used.
-- Performance depends on hyperparameter settings and data characteristics.
-- Can generate many false alerts when applied to imbalanced data.
-- Predictions do not directly explain the causes of late delivery.
-In this project, Ngọc Lan is responsible for directly training and tuning Random Forest on the shared Train set. Configuration and classification-threshold selection are performed on Validation without using Test.
-2.3.4. Multilayer Perceptron Neural Network
-A Multilayer Perceptron (MLP) is an artificial neural network consisting of an input layer, one or more hidden layers, and an output layer.
-
-Each neuron receives information from the preceding layer, performs a weighted calculation, and applies an activation function to produce its output.
-
-MLP training uses Backpropagation together with an optimization algorithm to adjust weights and reduce prediction error.
-
-MLP can learn complex nonlinear relationships. However, its performance depends on the network architecture, learning rate, number of iterations, and input preprocessing.
-
-For tabular data, numerical features generally need to be standardized, while categorical variables require appropriate encoding before they are supplied to the model.
-
-In this project, MLP is compared with Random Forest using the same dataset and data-splitting protocol.
-
-Tấn Lên directly trains MLP in Notebook 01. Its results are handed over to Trúc Chi for integration and comparison on Validation.
-
-Ngọc Lan presents only the theoretical foundations of MLP in Chapter 2 and does not retrain this model.
-2.3.5. Building and Training Random Forest on Olist Data
-a. Input data and data splitting
-
-Random Forest is trained on data processed and aggregated to the order level by Lam Linh.
-
-The three resulting sets contain a total of 91,436 orders: 64,416 Train samples, 12,551 Validation samples, and 14,469 Test samples.
-
-This total is lower than the 96,456 rows in the Chapter 3 model-ready dataset because get_shared_splits() checks timestamp and label validity and applies label-maturity conditions at the split cutoffs.
-
-The number of samples excluded under each condition must be reconciled with Trúc Chi's split results before formal acceptance.
-
-The group uses the shared data split managed by Trúc Chi, identified by:
-
-split_id = 72c64fdd7b6de725a531
-
-The sample counts and roles of the sets are as follows:
-Dataset	Orders	Role
-Train	64,416	Training Random Forest
-Validation	12,551	Configuration selection and evaluation during development
-Test	14,469	Reserved for independent evaluation by Vĩnh Chi
-
-
-The model is trained only on Train. Validation is used to select hyperparameters and the classification threshold, while Test is not used to tune the model.
-
-b. Input feature selection
-
-The group uses the five features agreed upon in the experimental protocol:
-Feature	Meaning
-purchase_month_number	Month of order placement
-purchase_weekday	Day of the week of order placement
-purchase_hour	Hour of order placement
-approval_delay_hours	Time between order placement and approval
-customer_state	Customer's delivery state
-
-
-Information available only after approval, such as the actual delivery date or post-transaction reviews, is not used as a predictive feature.
-
-c. Preprocessing Pipeline
-
-In the notebook, Ngọc Lan uses scikit-learn's Pipeline and ColumnTransformer to combine preprocessing steps with Random Forest.
-
-Missing numerical values are handled using SimpleImputer(strategy="median").
-
-For the categorical variable, the group uses SimpleImputer(strategy="most_frequent"), followed by OneHotEncoder(handle_unknown="ignore").
-
-The preprocessing steps are fitted on Train through the Pipeline. When evaluating Validation, the group uses only the fitted model and preprocessing steps, without fitting them again on Validation.
-
-This approach helps reduce the risk of information leakage between datasets.
-
-d. Random Forest configuration
-
-The parameters used in the experiment are as follows:
-Parameter	Value	Purpose
-n_estimators	200	Use 200 decision trees
-class_weight	balanced_subsample	Adjust class weights for each bootstrap sample
-random_state	42	Fix the source of randomness to support reproducibility
-min_samples_leaf	2, 5, 10	Compare the effects of the minimum number of samples per leaf
-
-
-The parameter n_estimators=200 is fixed across the three experimental configurations. The group uses class_weight="balanced_subsample" to adjust weights between the two classes under class imbalance.
-
-The parameter random_state=42 controls randomness during training.
-
-For min_samples_leaf, the group tests three values: 2, 5, and 10. This parameter specifies the minimum number of samples in a leaf node and therefore affects decision-tree complexity.
-
-e. Configuration selection using Validation
-
-After training the three configurations on the same Train set, the group calculates Average Precision (AP) on Validation to select a model.
-min_samples_leaf	Validation AP
-2	0.055444
-5	0.058271
-10	0.067137
-
-
-Source: Actual execution results from Notebook 02 – Ngọc Lan.
-
-The results show that min_samples_leaf=10 achieves the highest Validation AP among the three tested configurations.
-
-The group therefore selects Random Forest with 200 trees and min_samples_leaf=10 as the model for further evaluation.
-
-This selection identifies only the best configuration among the three tested values; it does not imply that the configuration is optimal in every setting.
-
-f. Model saving and handoff
-
-After completing training and Validation evaluation, Ngọc Lan saves three files:
-- models/ngoc_lan_random_forest.joblib: The trained Random Forest Pipeline.
-- data/processed/rf_val_predictions.csv: Order identifiers, true labels, and predicted probabilities on Validation.
-- data/processed/rf_metadata.json: Configuration, feature, split, and Validation-result metadata.
-The model was reloaded on the training machine, and its Validation probabilities were reproduced with a maximum difference of approximately 2.22 × 10⁻¹⁶.
-
-This check confirms local reproducibility of the artifact. Handoff and independent verification by Trúc Chi constitute the next acceptance step.
-2.3.6. Discussion and Methodological Limitations
-Random Forest was successfully trained on the shared Train set using the five agreed features, with configuration selection based on Validation AP.
-
-Combining preprocessing and classification in the same Pipeline ensures consistent data handling during training, evaluation, and model reloading.
-
-However, Random Forest performance still depends on the information represented by the five input features. Furthermore, late-delivery data is imbalanced between the two classes, requiring additional evaluation through Precision, Recall, F1-score, false-alert counts, and Top-K metrics.
-
-Detailed Random Forest evaluation is presented in Section 2.4. Trúc Chi will integrate the formal comparison of Dummy, Random Forest, and MLP on Validation before Vĩnh Chi performs independent Test evaluation.
-
-References:
-- Breiman, L. (2001). Random Forests. https://doi.org/10.1023/A:1010933404324
-- Scikit-learn – DummyClassifier: https://scikit-learn.org/stable/modules/generated/sklearn.dummy.DummyClassifier.html
-- Scikit-learn – Ensemble Methods: https://scikit-learn.org/stable/modules/ensemble.html
-- Scikit-learn – Neural Network Models: https://scikit-learn.org/stable/modules/neural_networks_supervised.html
-- [GR02 Experimental Protocol](../../docs/EXPERIMENT_PROTOCOL.md)
-- [Random Forest Experimental Notebook – Ngọc Lan](../../notebooks/02_NGOC_LAN_chuong_2.ipynb)
-2.4 Evaluation Metrics for Imbalanced Data
-2.4.1. Class Imbalance in Classification
-Imbalanced Data occurs when sample counts differ substantially between classes. In late-delivery prediction, late orders are typically less frequent than on-time orders.
-
-The group's Validation set contains 12,551 orders, including 539 late orders and 12,012 non-late orders. Late orders account for approximately 4.29% of the set.
-
-This imbalance means that evaluating a model solely through Accuracy may be misleading. For example, a model that always predicts non-late delivery can still achieve high Accuracy while detecting no late orders.
-
-The group therefore uses more suitable metrics, including Precision, Recall, F1-score, Average Precision (AP), False Positive (FP), and Top-K metrics, to evaluate Random Forest.
-2.4.2. Confusion Matrix
-A Confusion Matrix compares model predictions with the true labels.
-
-In this project, the positive class represents late orders, and the negative class represents non-late orders.
-
-The four confusion-matrix outcomes are:
-- True Positive (TP): An order that was actually late and was predicted to be late.
-- True Negative (TN): An order that was not late and was correctly predicted as such.
-- False Positive (FP): An order that was not late but was incorrectly flagged as late.
-- False Negative (FN): An order that was actually late but was not detected by the model.
-Table 2.3. Random Forest Confusion Matrix on Validation
-Actual label	Predicted non-late (0)	Predicted late (1)
-Non-late (0)	TN = 8,822	FP = 3,190
-Late (1)	FN = 317	TP = 222
-
-
-Source: Actual Random Forest execution results on the Validation set in Notebook 02.
-
-The model correctly identifies 222 late orders but misses 317 late orders. Meanwhile, 3,190 orders that were not late are incorrectly flagged.
-
-The confusion matrix contains 12,551 samples in total, matching the size of the Validation set.
-
-These results show that Random Forest detects some late orders but still generates a substantial number of false alerts.
-2.4.3. Precision, Recall, and F1-Score
-a. Precision
-
-Precision is the proportion of correctly predicted late orders among all orders flagged as late by the model.
-
-Formula:
-
-Precision = TP / (TP + FP)
-
-For Random Forest:
-
-Precision = 222 / (222 + 3190) = 0.065064
-
-Precision is approximately 6.51%.
-
-This means that only approximately 6.51% of orders flagged as late were actually delivered late.
-
-The low Precision indicates that the model generates many false alerts, limiting its direct use in operational workflows.
-
-b. Recall
-
-Recall is the proportion of actual late orders that are correctly detected.
-
-Formula:
-
-Recall = TP / (TP + FN)
-
-Using the experimental results:
-
-Recall = 222 / (222 + 317) = 0.411874
-
-Recall is approximately 41.19%.
-
-This indicates that Random Forest detects approximately 41.19% of actual late orders in Validation while missing approximately 58.81%.
-
-c. F1-score
-
-F1-score is the harmonic mean of Precision and Recall, reflecting the balance between the two metrics.
-
-Formula:
-
-F1 = 2 × Precision × Recall / (Precision + Recall)
-
-The model result is:
-
-F1-score = 0.112377
-
-The F1-score indicates that the combined performance in generating accurate alerts and detecting late orders remains limited.
-
-The main reason is low Precision, despite Recall capturing a portion of late orders.
-2.4.4. Precision–Recall Curve and Average Precision
-The Precision–Recall Curve (PR Curve) shows the relationship between Precision and Recall as the classification threshold changes.
-
-For imbalanced classification problems, the PR Curve provides a direct view of positive-class detection and the trade-off between correct and false alerts.
-
-Average Precision (AP) summarizes ranking performance based on the Precision–Recall relationship. In scikit-learn, AP is calculated as a weighted sum of Precision values, with the increases in Recall serving as weights.
-
-AP must be distinguished from PR-AUC calculated using the trapezoidal rule because the two methods can produce different results.
-
-In the experiment, the group uses scikit-learn's average_precision_score to evaluate and select the Random Forest configuration.
-
-After training three configurations with min_samples_leaf set to 2, 5, and 10, the Validation AP results are:
-min_samples_leaf	Validation AP
-2	0.055444
-5	0.058271
-10	0.067137
-
-
-The configuration with min_samples_leaf=10 achieves the highest AP among the three tested configurations and is therefore selected for further evaluation.
-
-AP = 0.067137 reflects the model's ability to rank late-delivery risk on Validation. However, this metric alone is insufficient to establish effective real-world deployment; Precision, Recall, and the costs of false alerts must also be considered.
-2.4.5. False Positives and Top-K Evaluation
-a. False Positives
-
-A False Positive (FP) occurs when the model flags an order as being at risk of late delivery, but the order is actually delivered on time.
-
-In practice, false alerts may cause businesses to allocate resources to orders that do not require intervention.
-
-At a classification threshold of 0.25, Random Forest produces:
-- 222 correct alerts (TP).
-- 3,190 false alerts (FP).
-- A total of 3,412 orders flagged as being at risk of late delivery.
-Most alerts at this threshold are therefore incorrect. If a business checks all 3,412 flagged orders, the workload may be substantial relative to the number of actual late orders detected.
-
-However, increasing the threshold to reduce FP may cause the model to miss additional late orders. Threshold selection should therefore consider the trade-off between Precision and Recall rather than focus exclusively on reducing false alerts.
-
-b. Top-K evaluation
-
-Top-K evaluation ranks orders by predicted late-delivery probability in descending order and selects the first K orders for priority monitoring.
-
-The metrics used include:
-
-Precision@K = Number of actual late orders in the Top-K / K
-
-Recall@K = Number of actual late orders in the Top-K / Total number of late orders
-
-Table 2.4. Random Forest Top-K Evaluation Results on Validation
-K	TP@K	FP@K	Precision@K	Recall@K
-50	9	41	18.00%	1.67%
-100	14	86	14.00%	2.60%
-200	27	173	13.50%	5.01%
-
-
-Source: Actual Random Forest execution results on the Validation set in Notebook 02.
-
-When the 50 orders with the highest risk scores are selected, the model correctly identifies 9 late orders, yielding Precision@50 = 18%.
-
-Expanding the list to 100 and 200 orders increases the number of detected late orders to 14 and 27, respectively. However, Precision@K decreases accordingly.
-
-This shows that expanding the priority list may detect more late orders while also increasing the number of false alerts.
-
-Top-K may support operations when a business can inspect only a limited number of orders. However, its applicability requires further evaluation on independent data.
-2.4.6. Summary of Random Forest Validation Results
-After training and configuration selection, the group uses Random Forest with the following parameters:
-- n_estimators=200
-- min_samples_leaf=10
-- class_weight="balanced_subsample"
-- random_state=42
-Following the experimental protocol in src/experiment.py, the group tests 17 classification thresholds from 0.10 to 0.90 in increments of 0.05 on Validation.
-
-The threshold with the highest F1-score is selected. When multiple thresholds have the same F1-score, preference is given to the one with fewer False Positives.
-
-The experimental results select a threshold of 0.25 for Random Forest on Validation.
-
-Table 2.5. Summary of Random Forest Results on Validation
-Metric	Result
-Validation orders	12,551
-Actual late orders	539
-AP	0.067137
-Precision	0.065064
-Recall	0.411874
-F1-score	0.112377
-Threshold	0.25
-TP	222
-FP	3,190
-FN	317
-TN	8,822
-Precision@50	0.180
-Precision@100	0.140
-Precision@200	0.135
-
-
-Source: Notebook 02 – Ngọc Lan, Validation evaluation results; split_id = 72c64fdd7b6de725a531.
-
-The results show that Random Forest can identify some late orders, but its classification performance at the selected threshold remains limited.
-
-In particular, Precision = 6.51% and FP = 3,190 indicate that false-alert volume is a significant concern if the model is used to assist order-monitoring staff.
-
-Conversely, the Top-K results suggest that selecting a small list based on risk scores can yield a higher proportion of correct alerts than inspecting all orders exceeding the 0.25 threshold.
-2.4.7. Comparison with Dummy Classifier and Practical Limitations
-Dummy Classifier is used as a reference model in this problem.
-
-Under a strategy that assigns constant probabilities based on the class proportions in Train (strategy="prior"), the reference AP on Validation equals that set's late-delivery prevalence, approximately 0.042945.
-
-Random Forest achieves AP = 0.067137, exceeding the reference by approximately 0.024192.
-
-This indicates that Random Forest has learned some useful information for ranking late-delivery risk rather than assigning the same probability to every order.
-
-However, this comparison is limited to the reference AP for Dummy under the prior strategy. A formal comparison of Dummy, Random Forest, and MLP must be reconciled with the actual models integrated by Trúc Chi on the same Validation set.
-
-Limitations of Random Forest
-
-First, the number of false alerts remains high. At the 0.25 threshold, the model produces 3,190 false alerts, creating difficulties if a business must inspect every order flagged as being at risk of late delivery.
-
-Second, Recall is 41.19%, meaning that the model still misses more than half of the actual late orders. These results therefore cannot support a comprehensive warning system.
-
-Third, the model uses only five input features whose availability times have been checked by the group. This approach helps limit data leakage but also restricts the information available for prediction.
-
-Fourth, the study uses data from Brazil between 2016 and 2018 and includes only orders eligible for labeling. The results therefore cannot be directly generalized to all orders or present-day e-commerce systems.
-
-Conclusion
-
-Random Forest training and Validation evaluation have been completed according to the group's shared protocol.
-
-The model achieves AP = 0.067137, higher than the Dummy reference of approximately 0.042945, but remains limited in Precision, Recall, and false-alert volume.
-
-The current results are therefore appropriate for research, evaluation, and experimentation with order prioritization support, but do not establish that the model is ready for real-world deployment.
-
-All numerical results in this section are based on Validation. Final evaluation on Test is conducted independently by Vĩnh Chi in Chapter 5.
-
-References:
-- Scikit-learn – Precision, Recall, and F1-Score
-- Scikit-learn – Average Precision
-- Scikit-learn – DummyClassifier
-- [RF Experimental Notebook – Ngọc Lan](../../notebooks/02_NGOC_LAN_chuong_2.ipynb)
-- [GR02 Experimental Protocol](../../docs/EXPERIMENT_PROTOCOL.md)
-2.5 Related Work
-2.5.1. Study by Salari et al. (2022)
-Title: Real-Time Delivery Time Forecasting and Promising in Online Retailing: When Will Your Package Arrive?
-
-Authors: Nooshin Salari, Sheng Liu, and Zuo-Jun Max Shen (2022).
-
-Source: https://doi.org/10.1287/msom.2022.1081
-
-Research objective
-
-Salari et al. (2022) investigate delivery-time forecasting in e-commerce to help businesses provide appropriate promised delivery dates to customers.
-
-The study emphasizes that delivery-time forecasting concerns not only predictive accuracy but also customer satisfaction and business performance.
-
-Data and methods
-
-The authors use real-world data from the JD.com e-commerce platform.
-
-The study applies tree-based forecasting methods and extends Quantile Regression Forest to estimate delivery-time distributions.
-
-Based on the forecasts, the researchers develop a rule for selecting promised delivery dates that considers costs and sales impacts.
-
-Research findings
-
-Simulation results show that the proposed delivery-promise policy can improve sales by approximately 6.1% compared with the existing policy.
-
-This suggests that delivery-time forecasting can support operational decisions rather than serve only a predictive purpose.
-
-Limitations
-
-The study focuses on delivery-time forecasting and promised-date optimization rather than directly addressing binary classification of late orders.
-
-Furthermore, JD.com's data and operating conditions may differ from those represented in the Olist dataset.
-
-Applicability to this project
-
-The study helps the group recognize the role of early forecasting in logistics operations.
-
-In the Olist project, the group selects order_approved_at as the time for predicting late-delivery risk. Predictions are expected to help identify high-risk orders and prioritize their monitoring.
-
-However, the group does not directly implement the study's promised-delivery-date optimization algorithm.
-2.5.2. Study by Saini et al. (2026)
-Title: Interpretable and Leakage-Aware Prediction of Shipment Delays in Global Supply Chains: A Random Forest–SHAP Workflow with Multi-Model Benchmarking on the DataCo Dataset.
-
-Authors: Divyansh Saini, Harman Singh, and Bhavya Agarwal (2026).
-
-Source: https://doi.org/10.1108/MSCRA-04-2026-0035
-
-Research objective
-
-Saini et al. (2026) investigate shipment dispatch delay prediction in supply chains, with a particular focus on controlling Data Leakage.
-
-The authors argue that a model may achieve very high evaluation scores without accurately reflecting real-world predictive performance if it uses information available only after the intended prediction time.
-
-Data and methods
-
-The study uses 172,765 completed shipment records from the DataCo dataset.
-
-The authors examine when each feature becomes available to identify information that can legitimately be used at order placement.
-
-After controlling data leakage, they train and compare multiple models, including Random Forest, and use SHAP to examine model interpretability.
-
-Research findings
-
-Random Forest achieves R² = 0.2719 when using only features legitimately available at the prediction time.
-
-When retrospective information is added, R² rises to 0.7589. The difference of 0.4870 demonstrates that data leakage can substantially inflate apparent model performance.
-
-The findings emphasize the importance of checking feature availability times before training.
-
-Limitations
-
-The study uses the DataCo dataset and focuses on predicting shipment dispatch delays through regression.
-
-In contrast, the group's Olist project addresses late-delivery risk classification. Therefore, the study's R² cannot be directly compared with the AP or F1-score of Random Forest on Olist.
-
-Applicability to this project
-
-This study is directly relevant to the group's model development methodology.
-
-The group selects order_approved_at as the prediction time and uses only five features whose availability at that point has been examined.
-
-Subsequent fulfillment information, such as order_delivered_customer_date, order_delivered_carrier_date, and review_score, is excluded from the input features.
-
-Random Forest is also trained only on Train, with configuration and classification-threshold selection performed using Validation. Test remains independent for final evaluation.
-2.5.3. Study by Zhang et al. (2026)
-Title: A Deep Tabular Learning Framework for E-Commerce Delivery Delay Prediction and Cost-Sensitive Operational Risk Mitigation.
-
-Authors: Yuxuan Zhang, Yangxin Wang, and Yuanyuan Wang (2026).
-
-Source: https://doi.org/10.3390/a19070597
-
-Research objective
-
-Zhang et al. (2026) investigate the application of deep learning to tabular data for predicting late-delivery risk in e-commerce.
-
-In addition to predictive performance, the study examines how model outputs can support operational decisions that account for costs.
-
-Data and methods
-
-The study uses a public e-commerce logistics dataset available on Kaggle.
-
-The authors propose a Gated Feature Interaction Multilayer Perceptron (GFI-MLP) architecture that captures interactions between features in tabular data.
-
-The model is compared with several other machine learning and deep learning methods to evaluate predictive performance.
-
-Research findings
-
-GFI-MLP achieves AUC = 0.8464 and F1-score = 0.8236 on the dataset examined in the study.
-
-The findings suggest that neural networks can effectively capture relationships in e-commerce logistics data when appropriately designed and trained.
-
-Limitations
-
-The study uses a different dataset and data-processing approach from the Olist project.
-
-Moreover, GFI-MLP includes a specialized feature-interaction mechanism and is more complex than the conventional MLP implemented by the group.
-
-Therefore, the study's AUC or F1-score cannot be used directly to conclude that MLP will necessarily outperform Random Forest on Olist.
-
-Applicability to this project
-
-The study provides a reference for using MLP in late-delivery risk prediction.
-
-In this project, Tấn Lên is responsible for MLP training, while Ngọc Lan handles Random Forest. The two models use the same data, features, and splitting protocol to support a fair comparison.
-
-The suitability of either model must be determined from the group's actual Validation and Test results, rather than from a study using a different dataset.
-2.5.4. Synthesis and Implications for the Project
-Table 2.6. Summary and Comparison of Related Studies
-Study	Main methods and findings	Limitations	Applicability
-Salari et al. (2022)	Delivery-time distribution forecasting; the proposed policy improves sales by approximately 6.1% in simulation	Forecasts delivery time rather than directly classifying late deliveries	Provides a reference for the role of early forecasting in operational support
-Saini et al. (2026)	Random Forest, SHAP, and Data Leakage control; R² = 0.2719 without retrospective information, increasing to 0.7589 with leakage	A shipment dispatch delay regression problem that differs from Olist	Supports checking feature availability at prediction time and preventing data leakage
-Zhang et al. (2026)	GFI-MLP; AUC = 0.8464 and F1-score = 0.8236	Uses a different dataset and architecture from Olist and conventional MLP	Provides a reference for using and comparing neural networks on tabular data
-
-
-Source: Compiled by the author from Salari et al. (2022), Saini et al. (2026), and Zhang et al. (2026).
-
-These three studies indicate that late-delivery prediction depends not only on the algorithm but also on data quality, information availability, and evaluation objectives.
-
-Salari et al. demonstrate the value of early forecasting for logistics operations. Saini et al. highlight the risk of data leakage when retrospective information is used. Meanwhile, Zhang et al. demonstrate the potential of neural networks for learning from tabular data.
-
-Based on these findings, the group formulates a late-delivery risk classification problem at order_approved_at using the Olist dataset.
-
-The three models used in the project are Dummy Classifier, Random Forest, and MLP. They are trained, integrated, and evaluated under the same protocol to ensure comparability.
-
-Because the data is imbalanced between late and non-late orders, the group uses Average Precision, Precision, Recall, F1-score, False Positives, and Top-K metrics for evaluation.
-
-The group also emphasizes leakage prevention and the separation of the roles of Train, Validation, and Test.
-
-Related studies provide theoretical and methodological references, but the project's final findings must be based on actual experiments using Olist data.
-
-References for Section 2.5
-
-[1] Salari, N., Liu, S., & Shen, Z.-J. M. (2022). Real-Time Delivery Time Forecasting and Promising in Online Retailing: When Will Your Package Arrive? Manufacturing & Service Operations Management, 24(3), 1421–1436. https://doi.org/10.1287/msom.2022.1081
-
-[2] Saini, D., Singh, H., & Agarwal, B. (2026). Interpretable and leakage-aware prediction of shipment delays in global supply chains: A Random Forest–SHAP workflow with multi-model benchmarking on the DataCo dataset. Modern Supply Chain Research and Applications, 8(3), 419–433. https://doi.org/10.1108/MSCRA-04-2026-0035
-
-[3] Zhang, Y., Wang, Y., & Wang, Y. (2026). A Deep Tabular Learning Framework for E-Commerce Delivery Delay Prediction and Cost-Sensitive Operational Risk Mitigation. Algorithms, 19(7), 597. https://doi.org/10.3390/a19070597
-APPENDIX A – Internal Acceptance Review Notes
-The content below is retained from the group leader's assignment outline for progress tracking; it is not part of theoretical Sections 2.1–2.5.
-Align numerical results, variable names, and citations with the corresponding implementation or notebook before opening a pull request.
-
-Updated responsibilities for Sections 2.3–2.4: Ngọc Lan directly trains Random Forest on the shared Train set and evaluates Precision/Recall/F1/AP/FP/Top-K on Validation. Add the RF parameters, Validation tables, split_id, interpretation of results, and notebook link to Sections 2.3–2.4 only after execution. Do not report Test results in Chapter 2; hand over the artifacts to Trúc Chi.
+### Nhóm 1 — Đánh giá khả năng xếp hạng xác suất (không phụ thuộc ngưỡng $\tau$)
+- **ROC-AUC:** diện tích dưới đường cong $\text{TPR}(\tau)$ theo $\text{FPR}(\tau)$, đồng thời bằng xác suất mô hình chấm điểm cho một đơn trễ ngẫu nhiên cao hơn một đơn đúng hạn ngẫu nhiên:
+  $$
+  \operatorname{ROC\text{-}AUC} = P\!\left(\hat{p}(X^+) > \hat{p}(X^-)\right) + \frac{1}{2}P\!\left(\hat{p}(X^+) = \hat{p}(X^-)\right).
+  $$
+- **Average Precision (AP / PR-AUC):** tổng hợp độ chính xác có trọng số theo mức tăng Recall trên đường cong Precision–Recall:
+  $$
+  \operatorname{AP} = \sum_{j}(R_j - R_{j-1}) P_j.
+  $$
+  > **Lưu ý toán học quan trọng về điểm bằng nhau (*ties*):** công thức bậc thang `average_precision_score` của scikit-learn có thể đánh giá **thấp hơn** khi nhiều mẫu có xác suất rời rạc trùng hệt nhau (ví dụ ở bộ ước lượng Bayes 8 giá trị rời rạc trong Chương 5), dù đường cong PR nằm cao hơn. Do đó nhóm báo cáo song song **cả đường cong ROC/PR lẫn AP**.
+
+### Nhóm 2 — Đánh giá chất lượng & hiệu chuẩn xác suất (*Proper Scoring Rules*)
+- **Log-Loss (Binary Cross-Entropy):** thước đo nghiêm ngặt liên hệ trực tiếp với MLE và độ phân kỳ KL:
+  $$
+  \operatorname{LogLoss} = -\frac{1}{n}\sum_{i=1}^{n}\left[y_i \log \hat{p}_i + (1 - y_i)\log(1 - \hat{p}_i)\right].
+  $$
+- **Brier Score:** sai số bình phương trung bình của xác suất dự đoán:
+  $$
+  \operatorname{Brier} = \frac{1}{n}\sum_{i=1}^{n}(\hat{p}_i - y_i)^2.
+  $$
+- **ECE (Expected Calibration Error — 10 bins đều):** đo khoảng cách trung bình có trọng số giữa xác suất dự đoán trung bình và tần suất giao trễ thực tế trong từng khoảng:
+  $$
+  \operatorname{ECE} = \sum_{m=1}^{M}\frac{|B_m|}{n}\,\left|\operatorname{acc}(B_m) - \operatorname{conf}(B_m)\right|.
+  $$
+
+### Nhóm 3 — Đánh giá phân loại theo ngưỡng $\tau$ (từ ma trận nhầm lẫn)
+Với $\text{TN}, \text{FP}, \text{FN}, \text{TP}$:
+
+$$
+\text{Accuracy} = \frac{TP+TN}{N}, \qquad
+\text{Precision} = \frac{TP}{TP+FP}, \qquad
+\text{Recall (TPR)} = \frac{TP}{TP+FN},
+$$
+
+$$
+\text{Specificity (TNR)} = \frac{TN}{TN+FP}, \qquad
+\text{Balanced Accuracy} = \frac{\text{Recall} + \text{Specificity}}{2}, \qquad
+F_1 = \frac{2PR}{P+R},
+$$
+
+$$
+\operatorname{MCC} = \frac{TP\cdot TN - FP\cdot FN}{\sqrt{(TP+FP)(TP+FN)(TN+FP)(TN+FN)}} \in [-1, 1].
+$$
+
+**Lý do bắt buộc phải báo cáo MCC và Balanced Accuracy cùng F1:** khi lớp dương chiếm **57,5%**, chỉ số F1 có thiên lệch nghiêm trọng với việc đoán toàn bộ là lớp dương ($F_1 = 2 \cdot 0{,}575 / (1 + 0{,}575) = 0{,}7305$ dù không học được gì!), trong khi $\text{MCC} = 0$ và $\text{Balanced Accuracy} = 0{,}50$ lập tức phát hiện mô hình vô dụng.
+
+### Nhóm 4 — Đánh giá vận hành (Top-K & Lift)
+Sắp xếp các đơn theo $\hat{p}_i$ giảm dần và xét tập $S_K$ gồm $K$ đơn đầu:
+
+$$
+P@K = \frac{1}{K}\sum_{i \in S_K} y_i, \qquad
+R@K = \frac{1}{N_+}\sum_{i \in S_K} y_i, \qquad
+\operatorname{Lift}@K = \frac{P@K}{N_+/N}.
+$$
+
+### Khoảng tin cậy Bootstrap 95%
+Để đánh giá độ bất định thống kê trên tập Test ($n = 9.435$), nhóm lấy mẫu lại có hoàn lại $B = 1.000$ lần và trích khoảng tin cậy phân vị $[q_{2{,}5\%}, q_{97{,}5\%}]$ cho từng chỉ số.
