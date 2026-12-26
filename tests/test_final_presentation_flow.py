@@ -8,6 +8,9 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 FINAL = ROOT / "notebooks" / "06_FINAL_tong_hop_do_an.ipynb"
 INTRO = ROOT / "docs" / "FINAL_GIOI_THIEU.md"
+ALLOWED_OUTPUT_TYPES = {
+    "stream", "display_data", "execute_result", "update_display_data"
+}
 
 
 def _read(path: Path) -> dict:
@@ -25,17 +28,27 @@ def test_final_notebook_covers_dataco_story() -> None:
     markdown = "\n".join(
         _source(c) for c in nb["cells"] if c["cell_type"] == "markdown"
     )
-    for token in ("WHAT", "WHY", "WHERE", "WHEN", "HOW", "AI WORKFLOW", "DataCo", "Top-K", "Random Forest"):
+    for token in (
+        "WHAT", "WHY", "WHERE", "WHEN", "HOW", "AI WORKFLOW",
+        "DataCo", "Top-K", "Random Forest", "Logistic Regression", "MLP",
+        "Bayes Limit", "MCC", "Ablation", "Nhận xét phản biện",
+    ):
         assert token in markdown, f"Missing token in FINAL notebook: {token}"
 
 
-def test_final_code_is_valid_and_has_no_stale_outputs() -> None:
+def test_final_code_is_valid_and_has_no_error_outputs() -> None:
     nb = _read(FINAL)
     for cell in nb["cells"]:
         if cell["cell_type"] == "code":
-            assert cell["execution_count"] is None
-            assert cell["outputs"] == []
             ast.parse(_source(cell), filename=f"FINAL::{cell.get('id')}")
+            count = cell.get("execution_count")
+            outputs = cell.get("outputs", [])
+            assert count is None or (type(count) is int and count >= 1)
+            assert count is not None or not outputs
+            for out in outputs:
+                assert out.get("output_type") in ALLOWED_OUTPUT_TYPES, (
+                    f"Lỗi output trong FINAL notebook: {out.get('output_type')!r}"
+                )
 
     intro = INTRO.read_text(encoding="utf-8")
     assert "WHAT" in intro and "WHY" in intro and "HOW" in intro

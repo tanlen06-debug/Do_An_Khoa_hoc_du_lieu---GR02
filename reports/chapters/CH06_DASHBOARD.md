@@ -48,3 +48,21 @@
 - **Rà soát ngay SLA của gói `First Class` và mốc cutoff 12:00 của `Same Day`**, bởi hai chính sách này trực tiếp gây ra 100% đơn trễ ở `First Class` và 100% đơn trễ sau trưa ở `Same Day`.
 - **Hiệu chuẩn sau huấn luyện (Platt Scaling / Isotonic Regression):** giảm ECE của Random Forest từ `0,0446` xuống mức thấp hơn nữa nếu cần tính chi phí kỳ vọng chính xác theo xác suất.
 - **Mở rộng dữ liệu thực tế & mô hình:** tích hợp thêm dữ liệu log truy cập (`tokenized_access_logs.csv`), bổ sung **Gradient Boosting (LightGBM/XGBoost)**, và xây dựng thêm mô hình dự đoán rủi ro `SUSPECTED_FRAUD` / `CANCELED` riêng biệt.
+
+---
+
+## 6.4 Biểu đồ tổng hợp Chương 6 FINAL & nhận xét tính hợp lý
+
+Toàn bộ kết quả kiểm chứng độc lập, bảng số liệu và **17 biểu đồ trực quan** được tích hợp và chạy thực tế trong notebook [`notebooks/06_FINAL_tong_hop_do_an.ipynb`](../../notebooks/06_FINAL_tong_hop_do_an.ipynb):
+
+![Đối chiếu AP và ΔAP giữa Olist cũ và DataCo mới](../figures/ch06_olist_vs_dataco.png)
+
+![Chứng minh bẫy ngưỡng F1 vs MCC trên Validation](../figures/ch06_threshold_sweep_val.png)
+
+![Thí nghiệm Ablation và giới hạn Bayes trên Frozen Test](../figures/ch06_ablation_and_bayes.png)
+
+![Phân tích sai số và độ bền vững của Random Forest trước 5 ngành hàng mới](../figures/ch06_error_analysis_segments.png)
+
+**Nhận xét tổng hợp về tính hợp lý và phù hợp với đồ án thực tế KHDL & AI:**
+- **Hợp lý & đáp ứng đầy đủ rubric:** kiểm soát rò rỉ nghiêm ngặt (0 xung đột cấp `Order Id`, loại `CANCELED`/`SUSPECTED_FRAUD`, tách bạch `t0`, khóa `SHA256` & Label Maturity), đầy đủ 4 mô hình (`Dummy`, `LR`, `RF`, `MLP`), trọn bộ 4 nhóm chỉ số đánh giá (+ Bootstrap 95% CI, Bayes Limit, Ablation, Top-K) và demo Streamlit tiếng Việt tách biệt hoàn toàn huấn luyện.
+- **Minh bạch về giới hạn DataCo:** vì DataCo là dữ liệu *mô phỏng*, quy luật `First Class` trễ 100%, `Same Day` cutoff 12:00 và phân bố đều `{2..6}` ngày ở `Second/Standard Class` khiến phần lớn tín hiệu tập trung vào `shipping_mode × order_hour` (bỏ `shipping_mode` thì `ROC-AUC ≈ 0,523`). Việc nhóm **chủ động chứng minh** cơ chế này bằng Bayes Limit và Ablation Study (thay vì báo cáo ảo 99% do rò rỉ nhãn) là điểm mạnh học thuật cốt lõi khi bảo vệ trước giảng viên.
