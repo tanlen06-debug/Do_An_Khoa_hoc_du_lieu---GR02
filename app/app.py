@@ -13,15 +13,17 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-if str(ROOT) not in sys.path:
-    sys.path.insert(0, str(ROOT))
+APP_DIR = Path(__file__).resolve().parent
+for _p in (ROOT, APP_DIR):
+    if str(_p) not in sys.path:
+        sys.path.insert(0, str(_p))
 
 import joblib
 import numpy as np
 import pandas as pd
 import streamlit as st
 
-from app.dashboard_utils import (
+from dashboard_utils import (
     BASELINE_FEATURES,
     eda_by_group,
     eda_by_month,
@@ -182,7 +184,7 @@ def render_evaluation() -> None:
         bdf = read_csv_cached(str(bayes_path), bayes_path.stat().st_mtime_ns)
         b = bdf.iloc[0]
         st.info(
-            f"**Trần lý thuyết Bayes (từ xác suất có điều kiện Train `shipping_mode × afternoon`, τ=0,50):** "
+            f"**Mốc tham chiếu ước lượng (từ xác suất có điều kiện tập Train `shipping_mode × afternoon`, τ=0,50):** "
             f"ROC-AUC = **{b['ROC_AUC']:.4f}**, AP = **{b['AP']:.4f}**, "
             f"Log-Loss = **{b['log_loss']:.4f}**, Brier = **{b['brier_score']:.4f}**, "
             f"Accuracy = **{b['accuracy']:.4f}**, F1 = **{b['f1']:.4f}**, MCC = **{b['mcc']:.4f}**."

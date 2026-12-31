@@ -9,7 +9,7 @@
   - [`src/labels.py`](../../src/labels.py) — chính sách nhãn `make_dataco_late_label` (loại `CANCELED`/`SUSPECTED_FRAUD`).
   - [`src/experiment.py`](../../src/experiment.py) — Temporal Split + Label Maturity, bộ chỉ số đầy đủ, `calibration_bins`/ECE, Top-K/Lift.
   - [`src/pipeline_dataco.py`](../../src/pipeline_dataco.py) — pipeline tự động Ch3 → Ch4 → Ch5 + sinh bảng & biểu đồ.
-- **Bảng số liệu kiểm chứng (`reports/tables/`):** `model_metrics.csv`, `model_metrics_t050.csv`, `model_metrics_mcc.csv`, `model_metrics_val.csv`, `test_bootstrap_ci.csv`, `calibration_metrics.csv`, `calibration_bins.csv`, `bayes_limit.csv`, `ablation_metrics.csv`, `topk_analysis.csv`, `error_analysis_segments.csv`, `feature_registry.csv`, `rf_feature_importance.csv`, `lr_coefficients.csv`, `validation_tuning_log.csv`, `temporal_shift_summary.csv`, `eda_*.csv`.
+- **Bảng số liệu kiểm chứng (`reports/tables/`):** `model_metrics.csv`, `model_metrics_t050.csv`, `model_metrics_mcc.csv`, `model_metrics_val.csv`, `test_bootstrap_ci.csv`, `calibration_metrics.csv`, `calibration_bins.csv`, `bayes_limit.csv`, `ablation_metrics.csv`, `topk_analysis.csv`, `error_analysis_segments.csv`, `lecturer_review_comparison.csv`, `lecturer_review_bootstrap.csv`, `test_certainty_breakdown.csv`, `feature_registry.csv`, `rf_feature_importance.csv`, `lr_coefficients.csv`, `validation_tuning_log.csv`, `temporal_shift_summary.csv`, `eda_*.csv`.
 - **Fingerprint khóa thực nghiệm:**
   - `protocol`: `gr02-dataco-temporal-v1`
   - `split_id`: `5fecbc70414ee4d77635`

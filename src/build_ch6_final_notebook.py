@@ -60,10 +60,10 @@ def build() -> None:
 | Trụ cột | Nội dung tóm tắt |
 |---|---|
 | **WHAT** | Bài toán phân loại nhị phân cấp đơn hàng (**1 dòng = 1 `order_id`**) dự đoán xác suất giao hàng trễ $\\hat{p}_i = P(\\text{is\\_late}=1 \\mid \\mathbf{x}_i)$ ngay tại thời điểm đặt đơn ($t_0 = \\text{order date}$). |
-| **WHY** | Bộ dữ liệu **Olist cũ** mất cân bằng nặng (chỉ **4,28%** trễ), chỉ có 5 đặc trưng yếu nên `RF AP = 0,0468` (gần Dummy `0,0428`) và `MLP AP = 0,0395` (thua Dummy). **DataCo mới** có **57,31%** trễ, **17 đặc trưng sạch tại $t_0$**, giúp `Random Forest` đạt **`ROC-AUC = 0,7735`**, **`AP = 0,8561`**, **`MCC = 0,5047`** và **`Accuracy = 72,38%`** (tiệm cận trần lý thuyết Bayes **`ROC-AUC = 0,7747`**, **`Accuracy = 72,38%`**). |
+| **WHY** | Bộ dữ liệu **Olist cũ** có tỷ lệ trễ **4,28%**, còn **DataCo mới** có **57,31%** trễ và **17 đặc trưng sạch tại $t_0$**. Lưu ý: **không so trực tiếp AP thô** giữa hai bộ vì AP phụ thuộc tỷ lệ lớp; nhóm chuyển sang DataCo để minh họa trọn vẹn quy trình KHDL trên dữ liệu có tín hiệu quan sát được tại $t_0$ (`ΔAP: +0,2807 vs +0,0040`). |
 | **WHERE** | `data/raw/DataCoSupplyChainDataset.csv` (180.519 dòng × 53 cột) → pipeline `src/pipeline_dataco.py` → `data/processed/`, `models/`, `reports/tables/`, `reports/figures/` và Demo Streamlit `app/app.py`. |
 | **WHEN** | Dữ liệu phủ 37 tháng (**01/01/2015 – 31/01/2018**). Chia **Temporal Split 70/15/15** có kiểm soát **Label Maturity** (`shipping_date < cutoff`): Train `43.828` · Validation `9.242` · Frozen Test `9.435` đơn. |
-| **HOW** | Đánh giá đồng bộ **4 mô hình**: `Dummy (Prior)`, `Logistic Regression (L2)`, `Random Forest` (Champion), `MLP (ReLU + Adam + L2 + early stopping)` với đủ **4 nhóm chỉ số**: Xếp hạng (`ROC-AUC`, `AP`), Hiệu chuẩn (`Log-Loss`, `Brier`, `ECE`), Phân loại (`Accuracy`, `Balanced Acc`, `Precision`, `Recall`, `Specificity`, `F1`, `MCC`), Vận hành (`Top-K`, `Lift@K`) + **Bootstrap 95% CI**, **Bayes Limit**, **Ablation Study**. |
+| **HOW** | Đánh giá đồng bộ **6 phương án**: **`Luật đơn giản`** (*First \| Second \| Same Day ≥ 12h*), `Dummy (Prior)`, `Logistic Regression (L2)`, **`LR + tương tác (mode × buổi)`**, `Random Forest`, `MLP` với đủ **4 nhóm chỉ số**: Xếp hạng (`ROC-AUC`, `AP`), Hiệu chuẩn (`Log-Loss`, `Brier`, `ECE`), Phân loại (`Accuracy`, `Balanced Acc`, `Precision`, `Recall`, `Specificity`, `F1`, `MCC`), Vận hành (`Top-K`, `Lift@K`) + **Bootstrap cặp 95% CI**, **Mốc tham chiếu ước lượng (Train)**, **Ablation Study**. |
 | **AI WORKFLOW** | Trợ lý AI hỗ trợ kiểm toán mã, tái cấu trúc pipeline, kiểm thử tự động `pytest`, biên tập báo cáo và biểu đồ; **mọi số liệu** đều được kiểm chứng lại trực tiếp từ dữ liệu thật và bảng CSV trong notebook này. |
 """, role="intro"
         ),
@@ -176,8 +176,8 @@ print("XÁC THỰC TOÀN VẸN THÀNH CÔNG — SẴN SÀNG TỔNG HỢP KẾT Q
         ),
 
         # ── PHẦN 2: SO SÁNH OLIST CŨ VS DATACO MỚI ──
-        md("## Phần 2 · Vì sao chuyển đổi từ Olist cũ sang DataCo mới? (Bằng chứng định lượng)\n\n"
-           "Biểu đồ và bảng dưới đây đối chiếu trực tiếp lý do giảng viên không chấp nhận kết quả đánh giá cũ trên Olist và mức cải thiện bản chất khi chuyển sang **DataCo Smart Supply Chain**."),
+        md("## Phần 2 · Vì sao chuyển đổi từ Olist cũ sang DataCo mới? (Đối chiếu khách quan)\n\n"
+           "> **Lưu ý học thuật (cập nhật theo góp ý giảng viên):** `AP` phụ thuộc rất mạnh vào tỷ lệ lớp dương (`π`: Olist `4,28%` vs DataCo `57,54%`), nên **không so trực tiếp AP thô** để kết luận bài toán tốt hơn. Nhóm chuyển sang **DataCo** vì gọn trong 1 bảng chính và có tín hiệu rõ hơn so với baseline (`ΔAP`) tại thời điểm đặt đơn $t_0$ để minh họa trọn vẹn quy trình KHDL."),
 
         code(
 """compare_old_new = pd.DataFrame([
@@ -187,7 +187,7 @@ print("XÁC THỰC TOÀN VẸN THÀNH CÔNG — SẴN SÀNG TỔNG HỢP KẾT Q
     ("Random Forest AP (Test)", "0,0468 (+0,0040 so với Dummy)", "0,8561 (+0,2807 so với Dummy)"),
     ("MLP AP (Test)", "0,0395 (THUA cả Dummy)", "0,8454 (+0,2700 so với Dummy)"),
     ("Logistic Regression AP (Test)", "Không có", "0,8395 (+0,2641 so với Dummy)"),
-    ("ROC-AUC tốt nhất (Test)", "~0,52 (gần đoán ngẫu nhiên)", "0,7735 (tiệm cận Bayes Limit 0,7747)"),
+    ("ROC-AUC tốt nhất (Test)", "~0,52 (gần đoán ngẫu nhiên)", "0,7735 (gần mốc tham chiếu Train 0,7747)"),
     ("MCC tốt nhất (Test, τ_MCC)", "Gần 0", "0,5047 (RF tại τ = 0,55)"),
 ], columns=["Tiêu chí đánh giá", "Olist cũ (đã loại bỏ)", "DataCo mới (chính thức)"])
 display(compare_old_new.style.hide(axis="index"))
@@ -238,7 +238,8 @@ show_fig("ch06_olist_vs_dataco.png", "Đối chiếu AP và mức vượt trội
         # ── PHẦN 3: TỔNG HỢP CHƯƠNG 3 — DỮ LIỆU, NHÃN, EDA & LEAKAGE AUDIT ──
         md("## Phần 3 · Tổng hợp Chương 3 — Làm sạch, nhãn, EDA & Leakage Audit\n\n"
            "Kiểm tra toàn bộ **12 trường cấp đơn** xác nhận **0 / 65.752 đơn hàng** có mâu thuẫn giữa các dòng sản phẩm. "
-           "Các đơn `CANCELED` và `SUSPECTED_FRAUD` được loại trừ đúng chính sách nhãn vì trong dữ liệu gốc chúng mang `Shipping canceled` và bị mã hóa nhầm `Late_delivery_risk = 0`."),
+           "Các đơn `CANCELED` (`1.367` đơn = **`2,08%`**) và `SUSPECTED_FRAUD` (`1.488` đơn = **`2,26%`**) — tổng **`2.855 / 65.752` đơn (`4,34%`)** — bị loại trừ vì mang `Shipping canceled` nhưng gán nhầm `Late_delivery_risk = 0`. "
+           "**Phạm vi áp dụng:** tại thời điểm đặt hàng ($t_0$) chưa biết trước đơn nào sẽ bị hủy hoặc nghi gian lận, do đó mọi kết quả mô hình **chỉ áp dụng cho `95,66%` đơn hàng hợp lệ** không thuộc hai nhóm này."),
 
         code(
 """cleaning = pd.read_csv(TABLES / "cleaning_summary.csv")
@@ -365,7 +366,7 @@ for name in ["dummy", "lr", "rf", "mlp"]:
     })
 b = bayes_df.iloc[0]
 prob_rows.append({
-    "Mô hình": "Bayes Limit (tham chiếu)",
+    "Mô hình": "Mốc tham chiếu (Train: mode × buổi)",
     "ROC-AUC (95% CI)": f"{b['ROC_AUC']:.4f}",
     "AP (95% CI)": f"{b['AP']:.4f}*",
     "Log-Loss (95% CI)": f"{b['log_loss']:.4f}",
@@ -374,7 +375,7 @@ prob_rows.append({
 })
 display(Markdown("### 5.1 Chỉ số xác suất & hiệu chuẩn trên Frozen Test (Bootstrap B = 1.000)"))
 display(pd.DataFrame(prob_rows).style.hide(axis="index"))
-display(Markdown("*Lưu ý:* AP của Bayes Limit thấp hơn dạng đường cong liên tục vì công thức bậc thang `average_precision_score` phạt điểm rời rạc đồng hạng (*ties*)."))
+display(Markdown("*Lưu ý:* Đường **mốc tham chiếu** được ước lượng từ tập **Train (`n = 43.828`)** theo `(shipping_mode × buổi đặt)`, **không phải giới hạn lý thuyết tuyệt đối** (nên `LR + tương tác` có thể nhỉnh nhẹ `0,7756` so với `0,7747` do dao động mẫu hữu hạn). AP bậc thang của mốc tham chiếu thấp hơn do phạt điểm rời rạc đồng hạng (*ties*)."))
 
 # Bảng 5.2: Ngưỡng tối ưu MCC (khuyến nghị vận hành) & F1
 mcc_tbl = pd.read_csv(TABLES / "model_metrics_mcc.csv")[["label", "threshold_val_mcc", "accuracy", "balanced_accuracy", "precision", "recall", "specificity", "f1", "mcc", "TP", "FP", "FN", "TN"]]
@@ -390,7 +391,7 @@ display(f1_tbl.style.format({c: "{:.4f}" for c in f1_tbl.columns[1:9]}).hide(axi
         ),
 
         code(
-"""show_fig("roc_pr_curves_test.png", "Đường cong ROC và Precision–Recall của 4 mô hình so với Bayes Limit (Frozen Test)")
+"""show_fig("roc_pr_curves_test.png", "Đường cong ROC và Precision–Recall của 4 mô hình so với mốc tham chiếu ước lượng từ Train (nhãn gốc trên ảnh ghi Bayes Limit)")
 show_fig("calibration_curve_test.png", "Đường cong hiệu chuẩn xác suất (Reliability Diagram — ECE nhỏ nhất ở LR = 0,0175)")
 show_fig("confusion_matrices_test.png", "Ma trận nhầm lẫn của 4 mô hình tại ngưỡng τ_F1 chốt từ Validation")
 show_fig("model_comparison_test.png", "So sánh tổng hợp 6 chỉ số giữa Dummy, LR, RF và MLP trên Frozen Test")
@@ -414,7 +415,7 @@ short_names = [
     "MLP\\n(17 biến)",
     "RF*\\n(17 biến)",
     "LR+t.tác\\n(mode×giờ)",
-    "Bayes\\nLimit",
+    "Mốc t.chiếu\\n(Train)",
 ]
 order_idx = [3, 2, 1, 4, 6, 5, 0, 7]
 sub_ab = ab_df.iloc[order_idx].copy()
@@ -437,7 +438,7 @@ axes[1].set_ylabel("MCC (τ = 0,50) trên Frozen Test")
 axes[1].set_title("Ablation MCC: bỏ shipping_mode thì tụt thẳng về 0")
 axes[1].tick_params(axis="x", labelsize=8)
 
-fig.suptitle("Kiểm chứng bản chất tín hiệu dự báo và giới hạn Bayes (Frozen Test)", fontweight="bold")
+fig.suptitle("Kiểm chứng bản chất tín hiệu dự báo vs mốc tham chiếu Train (Frozen Test)", fontweight="bold")
 fig.tight_layout()
 fig.savefig(FIGURES / "ch06_ablation_and_bayes.png")
 plt.close(fig)
@@ -509,13 +510,171 @@ show_fig("ch06_error_analysis_segments.png", "RF dự đoán sát xác suất th
 """
         ),
 
+        # ── PHẦN 6B: ĐỐI CHỨNG THEO GÓP Ý GIẢNG VIÊN (LUẬT ĐƠN GIẢN, LR+TƯƠNG TÁC, BÓC TÁCH TOP-K) ──
+        md("## Phần 6B · Đối chứng phản biện theo góp ý Giảng viên\n\n"
+           "Thực thi trực tiếp trên đúng **Validation (`n = 9.242`)** và **Frozen Test (`n = 9.435`)**:\n"
+           "1. **Baseline bằng luật đơn giản:** *“First Class, Second Class, hoặc Same Day đặt từ 12 giờ trở đi → báo trễ (1), còn lại → đúng hạn (0)”*.\n"
+           "2. **`LR + tương tác (mode × buổi)`** được tinh chỉnh `C` và ngưỡng `τ_MCC` đúng quy trình trên **Validation**.\n"
+           "3. **Bootstrap cặp (`B = 1.000`)** kiểm định chênh lệch `AUC(LR+t.tác) − AUC(RF)`, `AUC(RF) − AUC(Mốc Train)` và `MCC(RF) − MCC(Luật)`.\n"
+           "4. **Bóc tách tỷ trọng nhóm chắc chắn trễ** trên Test để diễn giải trung thực kết quả *Top 10% = 100%*."),
+
+        code(
+"""from sklearn.compose import ColumnTransformer
+from sklearn.impute import SimpleImputer
+from sklearn.linear_model import LogisticRegression
+from sklearn.metrics import (
+    accuracy_score, average_precision_score, balanced_accuracy_score,
+    brier_score_loss, confusion_matrix, f1_score, log_loss,
+    matthews_corrcoef, precision_score, recall_score, roc_auc_score,
+)
+from sklearn.pipeline import Pipeline
+from sklearn.preprocessing import OneHotEncoder, StandardScaler
+
+orders_mr = pd.read_csv(PROCESSED / "orders_model_ready.csv", dtype={"order_id": "string"})
+manifest_sp = pd.read_csv(PROCESSED / "split_manifest.csv", dtype={"order_id": "string"})
+full_df = orders_mr.merge(manifest_sp[["order_id", "split"]], on="order_id", how="inner")
+full_df["is_afternoon"] = (full_df["order_hour"] >= 12).astype(int)
+full_df["mode_afternoon"] = full_df["shipping_mode"].astype(str) + "__" + full_df["is_afternoon"].astype(str)
+
+def apply_rule_baseline(d: pd.DataFrame) -> np.ndarray:
+    return (
+        d["shipping_mode"].isin(["First Class", "Second Class"])
+        | ((d["shipping_mode"] == "Same Day") & (d["order_hour"] >= 12))
+    ).astype(int).to_numpy()
+
+def _bin_metrics(y: np.ndarray, yhat: np.ndarray, prob: np.ndarray) -> dict:
+    tn, fp, fn, tp = confusion_matrix(y, yhat, labels=[0, 1]).ravel()
+    return {
+        "precision": precision_score(y, yhat, zero_division=0),
+        "recall": recall_score(y, yhat, zero_division=0),
+        "specificity": tn / (tn + fp) if (tn + fp) else 0.0,
+        "f1": f1_score(y, yhat, zero_division=0),
+        "accuracy": accuracy_score(y, yhat),
+        "balanced_accuracy": balanced_accuracy_score(y, yhat),
+        "mcc": matthews_corrcoef(y, yhat),
+        "fp": int(fp),
+        "roc_auc": roc_auc_score(y, prob),
+        "ap": average_precision_score(y, prob),
+        "log_loss": log_loss(y, prob),
+        "brier": brier_score_loss(y, prob),
+    }
+
+tr_df = full_df[full_df["split"] == "train"].copy()
+va_df = full_df[full_df["split"] == "validation"].copy()
+te_df = full_df[full_df["split"] == "test"].merge(
+    test_preds[["order_id", "prob_dummy", "prob_lr", "prob_rf", "prob_mlp"]],
+    on="order_id", how="inner",
+)
+
+# 1) Luật đơn giản
+yhat_rule_te = apply_rule_baseline(te_df)
+m_rule = _bin_metrics(te_df["is_late"].to_numpy(), yhat_rule_te, yhat_rule_te.astype(float))
+
+# 2) LR + tương tác tinh chỉnh trên Validation
+num_cols_i = [
+    "order_month", "order_weekday", "order_hour", "n_items", "total_quantity",
+    "total_sales", "total_order_value", "total_discount", "avg_discount_rate",
+    "avg_unit_price", "n_categories",
+]
+cat_cols_i = [
+    "shipping_mode", "payment_type", "customer_segment", "market",
+    "order_region", "primary_department", "mode_afternoon",
+]
+best_c, best_val_ap, best_lri = None, -1.0, None
+for c_val in [0.05, 0.2, 1.0, 5.0]:
+    pre = ColumnTransformer([
+        ("num", Pipeline([("imp", SimpleImputer(strategy="median")), ("sc", StandardScaler())]), num_cols_i),
+        ("cat", Pipeline([("imp", SimpleImputer(strategy="most_frequent")), ("ohe", OneHotEncoder(handle_unknown="ignore"))]), cat_cols_i),
+    ])
+    pipe = Pipeline([("pre", pre), ("clf", LogisticRegression(C=c_val, penalty="l2", solver="lbfgs", max_iter=1000))])
+    pipe.fit(tr_df[num_cols_i + cat_cols_i], tr_df["is_late"])
+    pv_i = pipe.predict_proba(va_df[num_cols_i + cat_cols_i])[:, 1]
+    ap_i = average_precision_score(va_df["is_late"], pv_i)
+    if ap_i > best_val_ap:
+        best_val_ap, best_c, best_lri = ap_i, c_val, pipe
+
+pv_best = best_lri.predict_proba(va_df[num_cols_i + cat_cols_i])[:, 1]
+best_tau_lri, best_mcc_val = 0.5, -2.0
+for tau in np.round(np.arange(0.10, 0.91, 0.05), 2):
+    mc = matthews_corrcoef(va_df["is_late"], (pv_best >= tau).astype(int))
+    if mc > best_mcc_val:
+        best_mcc_val, best_tau_lri = mc, float(tau)
+pt_lri = best_lri.predict_proba(te_df[num_cols_i + cat_cols_i])[:, 1]
+m_lri = _bin_metrics(te_df["is_late"].to_numpy(), (pt_lri >= best_tau_lri).astype(int), pt_lri)
+
+# 3) Mốc tham chiếu ước lượng từ Train
+ref_map = tr_df.groupby("mode_afternoon")["is_late"].mean().to_dict()
+pt_ref = te_df["mode_afternoon"].map(ref_map).to_numpy()
+m_ref = _bin_metrics(te_df["is_late"].to_numpy(), (pt_ref >= 0.5).astype(int), pt_ref)
+
+rev_comp_df = pd.DataFrame([
+    {"model": "rule", "label": "Luật đơn giản (3 điều kiện)", "threshold": "—", **m_rule, "ece": None},
+    {"model": "lr_inter", "label": f"LR + tương tác (mode × buổi, C={best_c})", "threshold": f"{best_tau_lri:.2f}".replace(".", ","), **m_lri, "ece": None},
+    {"model": "ref_train", "label": "Mốc tham chiếu (Train: mode × buổi)", "threshold": "0,50", **m_ref, "ece": float(bayes_df.iloc[0]["ECE"])},
+])
+rev_comp_df.to_csv(TABLES / "lecturer_review_comparison.csv", index=False)
+display(Markdown("### 6B.1 Đối chứng Luật đơn giản vs LR + tương tác vs Mốc tham chiếu Train (Frozen Test)"))
+display(rev_comp_df[["label", "threshold", "precision", "recall", "specificity", "f1", "accuracy", "balanced_accuracy", "mcc", "fp", "roc_auc", "ap", "log_loss", "brier"]].style.format({
+    c: "{:.4f}" for c in ["precision", "recall", "specificity", "f1", "accuracy", "balanced_accuracy", "mcc", "roc_auc", "ap", "log_loss", "brier"]
+}).hide(axis="index"))
+
+# 4) Bootstrap cặp (B = 1.000)
+rng = np.random.default_rng(42)
+y_arr = te_df["is_late"].to_numpy()
+p_rf_arr = te_df["prob_rf"].to_numpy()
+yh_rf_arr = (p_rf_arr >= exp_meta["thresholds_mcc_from_val"]["rf"]).astype(int)
+yh_lri_arr = (pt_lri >= best_tau_lri).astype(int)
+d_lri_rf, d_rf_ref, d_rf_rule, d_lri_rule = [], [], [], []
+n_te = len(y_arr)
+for _ in range(1000):
+    ix = rng.integers(0, n_te, n_te)
+    yb = y_arr[ix]
+    d_lri_rf.append(roc_auc_score(yb, pt_lri[ix]) - roc_auc_score(yb, p_rf_arr[ix]))
+    d_rf_ref.append(roc_auc_score(yb, p_rf_arr[ix]) - roc_auc_score(yb, pt_ref[ix]))
+    d_rf_rule.append(matthews_corrcoef(yb, yh_rf_arr[ix]) - matthews_corrcoef(yb, yhat_rule_te[ix]))
+    d_lri_rule.append(matthews_corrcoef(yb, yh_lri_arr[ix]) - matthews_corrcoef(yb, yhat_rule_te[ix]))
+
+boot_rows = []
+for lbl, arr in [
+    ("AUC(LR + tương tác) − AUC(RF)", d_lri_rf),
+    ("AUC(RF) − AUC(Mốc tham chiếu Train)", d_rf_ref),
+    ("MCC(RF @ 0,55) − MCC(Luật đơn giản)", d_rf_rule),
+    ("MCC(LR + tương tác @ 0,50) − MCC(Luật)", d_lri_rule),
+]:
+    a = np.array(arr)
+    lo, hi = float(np.percentile(a, 2.5)), float(np.percentile(a, 97.5))
+    boot_rows.append({"comparison": lbl, "diff": round(float(a.mean()), 4), "ci_low": round(lo, 4), "ci_high": round(hi, 4), "significant": bool(lo > 0 or hi < 0)})
+boot_comp_df = pd.DataFrame(boot_rows)
+boot_comp_df.to_csv(TABLES / "lecturer_review_bootstrap.csv", index=False)
+display(Markdown("### 6B.2 Kiểm định chênh lệch Bootstrap cặp (B = 1.000)"))
+display(boot_comp_df.style.format({"diff": "{:+.4f}", "ci_low": "{:+.4f}", "ci_high": "{:+.4f}"}).hide(axis="index"))
+
+# 5) Bóc tách nhóm chắc chắn trễ / bất định trên Frozen Test
+always_late = (te_df["shipping_mode"] == "First Class") | ((te_df["shipping_mode"] == "Same Day") & (te_df["order_hour"] >= 12))
+always_ok = (te_df["shipping_mode"] == "Same Day") & (te_df["order_hour"] < 12)
+unc = te_df[~(always_late | always_ok)]
+std_only = te_df[te_df["shipping_mode"] == "Standard Class"]
+
+cert_df = pd.DataFrame([
+    {"segment": "Nhóm chắc chắn trễ (First + SameDay ≥12h)", "n": int(always_late.sum()), "share_pct": round(float(always_late.mean() * 100), 2), "late_rate_pct": round(float(te_df.loc[always_late, "is_late"].mean() * 100), 2)},
+    {"segment": "Nhóm chắc chắn đúng hạn (SameDay <12h)", "n": int(always_ok.sum()), "share_pct": round(float(always_ok.mean() * 100), 2), "late_rate_pct": round(float(te_df.loc[always_ok, "is_late"].mean() * 100), 2)},
+    {"segment": "Nhóm bất định (Second + Standard)", "n": int(len(unc)), "share_pct": round(float(len(unc) / len(te_df) * 100), 2), "late_rate_pct": round(float(unc["is_late"].mean() * 100), 2)},
+])
+cert_df.to_csv(TABLES / "test_certainty_breakdown.csv", index=False)
+display(Markdown("### 6B.3 Bóc tách nhóm độ khó trên Frozen Test (`n = 9.435`)"))
+display(cert_df.style.hide(axis="index"))
+print(f"AUC trong nhóm bất định (Second+Standard, n={len(unc)}): LR={roc_auc_score(unc['is_late'], unc['prob_lr']):.4f} | RF={roc_auc_score(unc['is_late'], unc['prob_rf']):.4f} | MLP={roc_auc_score(unc['is_late'], unc['prob_mlp']):.4f}")
+print(f"AUC riêng Standard Class (n={len(std_only)}): LR={roc_auc_score(std_only['is_late'], std_only['prob_lr']):.4f} | RF={roc_auc_score(std_only['is_late'], std_only['prob_rf']):.4f} | MLP={roc_auc_score(std_only['is_late'], std_only['prob_mlp']):.4f}")
+"""
+        ),
+
         # ── PHẦN 7: DEMO STREAMLIT & KIỂM THỬ ──
         md(
 """## Phần 7 · Sản phẩm Demo Streamlit & Kiểm thử tự động
 
 Ứng dụng [`app/app.py`](../app/app.py) gồm **4 tab tiếng Việt** (chỉ đọc artifact đã xác thực `SHA256` & `split_id`, tuyệt đối không fit lại hay chỉnh ngưỡng trên Test):
 1. **📊 Phân tích EDA:** bộ lọc động theo tháng, thị trường, phương thức vận chuyển; KPI và biểu đồ quy luật `Shipping Mode × 12:00`.
-2. **📈 Đánh giá 4 mô hình:** bảng chỉ số trên Frozen Test đối chiếu **Bayes Limit**, biểu đồ ROC/PR, Calibration, Ma trận nhầm lẫn, Ablation.
+2. **📈 Đánh giá 4 mô hình:** bảng chỉ số trên Frozen Test đối chiếu **mốc tham chiếu ước lượng (Train)**, biểu đồ ROC/PR, Calibration, Ma trận nhầm lẫn, Ablation.
 3. **🎯 Xếp hạng Top-K:** chấm điểm trên Frozen Test hoặc tải CSV mới (đúng 17 đặc trưng $t_0$), xuất danh sách ưu tiên CSV.
 4. **🧪 Mô phỏng 1 đơn hàng:** nhập trực tiếp thông tin đơn mới và so sánh tức thời xác suất dự đoán của cả 4 mô hình.
 
@@ -537,33 +696,35 @@ show_fig("ch06_error_analysis_segments.png", "RF dự đoán sát xác suất th
 |---|---|---|
 | **1. Chất lượng dữ liệu & chống rò rỉ (Leakage)** | **Rất tốt** | Đã gom chuẩn 1 dòng = 1 `order_id` (**0 xung đột** trên 12 trường), loại đúng **2.855** đơn `CANCELED`/`SUSPECTED_FRAUD`, tách bạch **17 đặc trưng hợp lệ tại $t_0$**, loại tuyệt đối `Delivery Status` (trùng 100% nhãn), `Days for shipping (real)` và `shipping date`. Đã khóa `SHA256` + `split_id` + **Label Maturity**. |
 | **2. Bộ chỉ số đánh giá (Evaluation Metrics)** | **Rất tốt** | Bao phủ đầy đủ **4 nhóm chỉ số**: Xếp hạng (`ROC-AUC`, `AP`), *Proper Scoring Rules*/Hiệu chuẩn (`Log-Loss`, `Brier`, `ECE`), Phân loại (`Accuracy`, `Balanced Acc`, `Precision`, `Recall`, `Specificity`, `F1`, `MCC`), Vận hành (`Top-K`, `Lift@K`) + **Bootstrap 95% CI ($B=1.000$)**. Đặc biệt đã **tự phát hiện và giải thích "bẫy ngưỡng F1"** khi lớp dương chiếm 57,5%. |
-| **3. Cơ sở Toán cho máy học** | **Rất tốt** | Nối trực tiếp lý thuyết với thực nghiệm: MLE/L2 & Hessian lồi của Logistic Regression (và giải thích thiếu hạng tương tác qua Ablation), Gini impurity & bảo toàn xác suất `class_weight=None` ở RF, BCE/Frobenius L2/Adam ở MLP, **giới hạn sai số Bayes $R^*$** và **phương sai Bernoulli $p(1-p)$**, cùng lưu ý về *ties* của AP rời rạc. |
-| **4. Độ tin cậy của kết quả mô hình** | **Hợp lý & trung thực** | `RF ROC-AUC = 0,7735` (cách Bayes Limit **0,0012**), `Brier = 0,1783` (cách giới hạn bất khả giảm **0,0041**), `Accuracy = 72,38%` tại $\\tau_{\\text{MCC}}=0{,}55$ (trùng khớp Bayes **72,38%**). Không bị "ảo giác 99–100% Accuracy" do rò rỉ nhãn như nhiều bài trên Kaggle. |
-| **5. Độ phù hợp thực tiễn & Demo** | **Tốt** | Top 10% (944 đơn) đạt **Precision 100% (Lift 1,74×)**, Top 20% đạt **97,24% (Lift 1,69×)**. Demo Streamlit tiếng Việt chạy tách biệt hoàn toàn huấn luyện, hỗ trợ mô phỏng 1 đơn trực tiếp khi bảo vệ. |
-| **6. Khai báo giới hạn dữ liệu** | **Rất minh bạch** | **Cần chủ động nói rõ trước hội đồng** (xem mục 8.2 bên dưới) để biến giới hạn của DataCo thành điểm cộng về tư duy phản biện khoa học. |
+| **3. Cơ sở Toán cho máy học** | **Rất tốt** | Nối trực tiếp lý thuyết với thực nghiệm: MLE/L2 & Hessian lồi của Logistic Regression (và bổ sung `LR + tương tác`), Gini impurity & bảo toàn xác suất `class_weight=None` ở RF, BCE/Frobenius L2/Adam ở MLP, **mốc tham chiếu ước lượng từ Train** (`shipping_mode × buổi đặt`) và **phương sai Bernoulli $p(1-p)$**, cùng lưu ý về *ties* của AP rời rạc. |
+| **4. Độ tin cậy của kết quả mô hình** | **Hợp lý & trung thực** | `RF` (`AUC = 0,7735`, `MCC = 0,5047`) ngang **`Luật đơn giản`** (`MCC = 0,5062`, `ΔMCC = −0,0015 [−0,0039; +0,0007]`) và ngang **`LR + tương tác`** (`AUC = 0,7756`, `ΔAUC = +0,0021 [−0,0043; +0,0092]`). Học máy đóng góp thật ở: tự học mốc 12:00, xuất xác suất hiệu chuẩn (`Brier 0,175–0,178 vs 0,276`), và dễ mở rộng khi thêm dữ liệu thật. |
+| **5. Độ phù hợp thực tiễn & Demo** | **Tốt (diễn giải thận trọng)** | Nhóm **không thổi phồng Top 10% = 100%**, vì `1.708 / 9.435` đơn (**`18,10%`**) thuộc hai nhóm luôn trễ (*First Class + Same Day ≥ 12h*), cả `LR`, `MLP` và `Luật` đều đạt 100%. Demo Streamlit tiếng Việt chạy tách biệt hoàn toàn huấn luyện. |
+| **6. Khai báo giới hạn & phạm vi** | **Rất minh bạch** | Nêu rõ dữ liệu **có dấu hiệu mô phỏng** (không khuyến nghị doanh nghiệp sửa SLA chỉ từ DataCo) và **phạm vi áp dụng chỉ cho `95,66%` đơn hợp lệ** ngoài `CANCELED (2,08%)` & `SUSPECTED_FRAUD (2,26%)`. |
 
 ---
 
 ### 8.2 Ba điểm hạn chế *thật* của bộ dữ liệu DataCo (và cách bảo vệ thuyết phục trước giảng viên)
 
-1. **DataCo là dữ liệu chuỗi cung ứng *mô phỏng (simulated)*, có quy luật sinh đơn giản ở lớp vận chuyển:**
+1. **DataCo có dấu hiệu dữ liệu *mô phỏng (simulated)*, quy luật `0%/100%` quá sạch:**
    - Trong dữ liệu, `First Class` luôn mất 2 ngày (trễ 100%), `Same Day` có cutoff cứng tại 12:00 (0% trước trưa, 100% từ 12h), còn `Second Class` và `Standard Class` có số ngày giao thực tế phân bố gần như đều trên `{2, 3, 4, 5, 6}`.
-   - **Hệ quả:** Khi bỏ `shipping_mode`, 16 biến còn lại hầu như không còn tín hiệu (`ROC-AUC ≈ 0,523`).
-   - **Vì sao vẫn *rất phù hợp* với đồ án môn học?** Vì nhóm **không giấu nhẹm**, không gian lận để đạt 99% giả tạo, mà **chủ động chứng minh** bằng EDA (`ch03_sla_cutoff.png`), **Bayes Limit** và **Ablation Study** (`ch06_ablation_and_bayes.png`). Điều này thể hiện tư duy kiểm chứng của một Data Scientist thực thụ!
+   - **Hệ quả:** Khi bỏ `shipping_mode`, 16 biến còn lại hầu như không còn tín hiệu (`ROC-AUC ≈ 0,523`); riêng `Standard Class` (`n = 5.646`) có `AUC ≈ 0,50`.
+   - **Lưu ý kết luận:** Vì đặc điểm mô phỏng này, nhóm **không khuyến nghị doanh nghiệp thực tế “sửa SLA ngay”** chỉ từ bộ dữ liệu công khai này — cần kiểm chứng lại trên dữ liệu vận hành thật.
 
-2. **Chưa có biến vận hành thời gian thực ngoài thực tế:**
-   - Nếu triển khai ở doanh nghiệp Việt Nam/thực tế, cần thu thập thêm: khoảng cách tuyến giao (km), tải trọng/thể tích kiện hàng, năng lực từng bưu cục/đối tác vận chuyển, thời tiết, mùa cao điểm (11.11, 12.12, Tết). Nhóm đã đưa rõ vào **Hướng phát triển** Chương 6.
+2. **Chưa có biến vận hành thời gian thực ngoài thực tế & phạm vi đơn hủy/gian lận:**
+   - Tại thời điểm đặt hàng ($t_0$), hệ thống **chưa biết** đơn nào sẽ rơi vào `CANCELED` (`1.367` đơn = **`2,08%`**) hoặc `SUSPECTED_FRAUD` (`1.488` đơn = **`2,26%`**). Do đó kết quả dự báo trễ **chỉ áp dụng có điều kiện cho `95,66%` đơn hàng hợp lệ**.
+   - Nếu triển khai ở doanh nghiệp thực tế, cần thu thập thêm: khoảng cách tuyến giao (km), tải trọng kiện hàng, năng lực từng bưu cục/đối tác, thời tiết, mùa cao điểm và xây dựng mô hình dự đoán rủi ro hủy/gian lận riêng.
 
 3. **Lưu ý kỹ thuật nhỏ nên nắm chắc khi bị hỏi xoáy:**
-   - *Tại sao `AP` của Bayes Limit (`0,8247`) lại thấp hơn Random Forest (`0,8561`)?* → Do `average_precision_score` của scikit-learn dùng công thức bậc thang nhạy với **điểm xác suất rời rạc trùng nhau (*ties*)** ở 8 nhóm Bayes; trên đồ thị PR thực tế (`roc_pr_curves_test.png`), đường nét đứt Bayes nằm **trên** cả 3 mô hình ở mọi mức Recall.
-   - *Tại sao báo cáo cả $\\tau_{\\text{F1}}$ và $\\tau_{\\text{MCC}}$?* → Vì lớp dương chiếm **57,54%**, tối ưu `F1` tạo bẫy đoán gần như toàn bộ là trễ (`Dummy F1 = 0,7305`, `MCC = 0`). Ngưỡng $\\tau_{\\text{MCC}} = 0{,}55$ mới là ngưỡng vận hành cân bằng hợp lý (`Specificity = 90,61%`, `Precision = 89,48%`, giảm `FP` từ **3.793** xuống **376**!).
-   - *Thiên lệch chọn mẫu khi loại `CANCELED` và `SUSPECTED_FRAUD`:* → 2.855 đơn này không phải giao đúng hạn nên không thể gán nhãn 0; cần một mô hình phát hiện gian lận/hủy đơn riêng biệt.
+   - *Tại sao gọi là **“mốc tham chiếu ước lượng (Train)”** thay vì “giới hạn Bayes”?* → Vì nó chỉ là bảng xác suất thực nghiệm ước lượng trên tập **Train (`n = 43.828`)** theo `(shipping_mode × buổi đặt)`; `LR + tương tác` đạt `0,7756` nhỉnh nhẹ `0,7747` do dao động mẫu hữu hạn (KTC 95% chứa 0).
+   - *Tại sao `AP` của mốc tham chiếu (`0,8247`) thấp hơn `RF` (`0,8561`)?* → Do `average_precision_score` dùng công thức bậc thang nhạy với **điểm đồng hạng (*ties*)** ở 8 mức xác suất rời rạc.
+   - *Tại sao báo cáo cả $\\tau_{\\text{F1}}$ và $\\tau_{\\text{MCC}}$?* → Vì lớp dương chiếm **57,54%**, tối ưu `F1` kéo ngưỡng xuống `0,25` gây **`3.793` báo động giả**; ngưỡng $\\tau_{\\text{MCC}} = 0{,}55$ giảm `FP` **90%** xuống còn **`376` đơn**.
+   - *Tại sao `Recall = 58,92%`?* → Gần như toàn bộ `2.230` đơn `FN` nằm ở `Standard Class` (`2.242` đơn trễ, tỷ lệ trễ ngẫu nhiên `39,71% < 0,55`), khớp sát `Luật đơn giản` (`58,70%`).
 
 ---
 
 ### 8.3 Kết luận chốt cuối cùng cho toàn đồ án
 
-> **Kết luận:** Bộ dữ liệu **DataCo Smart Supply Chain**, quy trình thực nghiệm chống leakage, **4 mô hình** (`Dummy`, `Logistic Regression`, `Random Forest`, `MLP`), trọn bộ chỉ số đánh giá và ứng dụng Demo Streamlit hiện tại là **HOÀN TOÀN HỢP LÝ, ĐÁNG TIN CẬY VÀ ĐÁP ỨNG ĐẦY ĐỦ TIÊU CHÍ** của một đồ án thực tế Khoa học dữ liệu & AI bậc đại học. Điểm mạnh nổi bật nhất của nhóm không chỉ là các con số tốt hơn hẳn Olist cũ, mà là **sự chặt chẽ về mặt Toán học, trung thực về dữ liệu và khả năng giải thích đến tận cùng nguyên nhân của từng chỉ số**.
+> **Kết luận:** Sau khi bổ sung đối chứng **Luật đơn giản**, **`LR + tương tác (mode × buổi)`**, **Bootstrap cặp 95% CI**, **bóc tách `18,10%` nhóm chắc chắn trễ**, đổi tên chuẩn **mốc tham chiếu ước lượng (Train)** và nêu rõ **hạn chế mô phỏng + phạm vi `95,66%` đơn hợp lệ**, báo cáo đồ án GR02 đạt độ **chặt chẽ, khách quan và trung thực học thuật** cao. Dù `LR + tương tác` dễ giải thích và ngang ngửa `Random Forest` trên DataCo, quy trình chống leakage, hiệu chuẩn xác suất và Dashboard 4 tab vẫn là nền tảng sẵn sàng mở rộng trên dữ liệu vận hành doanh nghiệp thật.
 """, role="conclusion"
         ),
     ]

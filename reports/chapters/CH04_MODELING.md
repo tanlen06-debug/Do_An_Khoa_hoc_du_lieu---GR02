@@ -51,4 +51,4 @@ Ngay trên tập Validation, khi quét ngưỡng $\tau \in [0{,}10;\, 0{,}90]$ b
 - Nếu **tối đa hóa F1**: vì tỷ lệ giao trễ tới **56,77%**, chỉ số F1 của chiến lược "đoán tất cả là trễ" đã đạt **0,7243**, kéo ngưỡng tối ưu xuống rất thấp ($\tau_{\text{F1}} = 0{,}10$ ở Dummy/LR, $0{,}25$ ở RF, $0{,}30$ ở MLP) làm `Specificity` tụt mạnh xuống `0%–17%`!
 - Nếu **tối đa hóa MCC**: ngưỡng tự nhiên dịch lên quanh điểm cân bằng Bayes ($\tau_{\text{MCC}} = 0{,}50$ ở LR, **$0{,}55$ ở RF**, $0{,}60$ ở MLP), cho `MCC` nhảy vọt lên **0,476 – 0,509** trên Validation!
 
-Vì vậy nhóm **khóa và báo cáo minh bạch cả 3 thiết lập ngưỡng** khi đánh giá Test ở Chương 5: $\tau_{\text{F1}}$ (theo giao thức gốc), $\tau = 0{,}50$ (ngưỡng lý thuyết Bayes cho chi phí đối xứng) và $\tau_{\text{MCC}}$ (ngưỡng khuyến nghị vận hành).
+Vì vậy nhóm **khóa và báo cáo minh bạch cả 3 thiết lập ngưỡng** khi đánh giá Test ở Chương 5: $\tau_{\text{F1}}$ (theo giao thức gốc), $\tau = 0{,}50$ (ngưỡng đối xứng mặc định) và $\tau_{\text{MCC}}$ (ngưỡng khuyến nghị vận hành).
