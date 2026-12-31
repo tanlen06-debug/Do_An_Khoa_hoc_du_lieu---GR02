@@ -31,7 +31,7 @@ def test_final_notebook_covers_dataco_story() -> None:
     for token in (
         "WHAT", "WHY", "WHERE", "WHEN", "HOW", "AI WORKFLOW",
         "DataCo", "Top-K", "Random Forest", "Logistic Regression", "MLP",
-        "Bayes Limit", "MCC", "Ablation", "Nhận xét phản biện",
+        "Mốc tham chiếu", "Luật đơn giản", "MCC", "Ablation", "Nhận xét phản biện",
     ):
         assert token in markdown, f"Missing token in FINAL notebook: {token}"
 

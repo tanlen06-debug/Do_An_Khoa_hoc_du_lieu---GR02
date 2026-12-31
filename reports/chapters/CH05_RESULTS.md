@@ -12,9 +12,9 @@ Tập **Frozen Test** gồm **9.435 đơn hàng** (`05/09/2017 – 31/01/2018`, 
 | **Logistic Regression** | 0,7485 `[0,739; 0,759]` | 0,8395 `[0,831; 0,848]` | 0,5384 `[0,531; 0,546]` | 0,1885 `[0,185; 0,192]` | **0,0175** | 0,5762 vs 0,5754 |
 | **Random Forest** ★ | **0,7735** `[0,764; 0,783]` | **0,8561** `[0,848; 0,864]` | **0,5183** `[0,511; 0,526]` | **0,1783** `[0,175; 0,181]` | 0,0446 | 0,5833 vs 0,5754 |
 | **MLP** | 0,7627 `[0,753; 0,772]` | 0,8454 `[0,837; 0,853]` | 0,5362 `[0,526; 0,546]` | 0,1873 `[0,183; 0,191]` | 0,0514 | 0,5796 vs 0,5754 |
-| *Bayes Limit (tham chiếu)* | *0,7747* | *0,8247\** | *0,4991* | *0,1742* | — | — |
+| *Mốc tham chiếu (Train: `mode × buổi`)* | *0,7747* | *0,8247\** | *0,4991* | *0,1742* | — | — |
 
-*\*Lưu ý toán học về AP của Bayes Limit:* dù đường cong Precision–Recall của Bayes Limit (nét đứt đen) nằm **trên** cả 3 mô hình học máy ở mọi mức Recall, công thức bậc thang `average_precision_score` phạt hiện tượng **đồng hạng rời rạc (*ties*)** do Bayes Limit chỉ có 8 mức xác suất (ví dụ 1.708 đơn cùng nhận xác suất 1,0 và 5.646 đơn cùng nhận ~0,40).
+*\*Lưu ý về mốc tham chiếu ước lượng & AP bậc thang:* mốc này là bảng xác suất thực nghiệm ước lượng từ tập **Train (`n = 43.828`)** theo `(shipping_mode × buổi đặt)` — **không gọi là “giới hạn Bayes” tuyệt đối**, vì `LR + tương tác` đạt `ROC-AUC = 0,7756` (nhỉnh nhẹ `0,0009` do dao động mẫu hữu hạn). AP bậc thang `average_precision_score` của mốc tham chiếu thấp hơn do phạt **đồng hạng rời rạc (*ties*)** ở 8 mức xác suất.
 
 ![Đường cong ROC và Precision–Recall trên Frozen Test](../figures/roc_pr_curves_test.png)
 
@@ -22,7 +22,7 @@ Tập **Frozen Test** gồm **9.435 đơn hàng** (`05/09/2017 – 31/01/2018`, 
 
 **Nhận xét chính:**
 - **Cả 3 mô hình ML/DL đều vượt xa Dummy baseline** trên mọi chỉ số xếp hạng và hàm mất mát (AP tăng **+0,264 đến +0,281**, ROC-AUC tăng **+0,249 đến +0,274**, Log-Loss giảm **0,143 đến 0,163**).
-- **Random Forest (Champion)** đạt **ROC-AUC = 0,7735**, chỉ còn cách trần lý thuyết Bayes **0,0012**, và Brier Score **0,1783** (cách phương sai bất khả giảm **0,1742** đúng **0,0041**).
+- **Random Forest (Champion ban đầu)** đạt **ROC-AUC = 0,7735**, sát **mốc tham chiếu ước lượng từ Train (`0,7747`)** và Brier Score **`0,1783`**. Tuy nhiên khi đối chứng thêm **`Luật đơn giản`** và **`LR + tương tác`**, xem mục **5.2b** & **5.3** bên dưới.
 - **Logistic Regression** tuy thấp hơn về khả năng phân tách phi tuyến nhưng lại **hiệu chuẩn xác suất tốt nhất** trong 3 mô hình học được (**ECE = 0,0175**, độ lệch trung bình toàn cục chỉ `+0,0008`).
 
 ---
@@ -57,7 +57,19 @@ Tập **Frozen Test** gồm **9.435 đơn hàng** (`05/09/2017 – 31/01/2018`, 
 
 ![So sánh tổng hợp 4 mô hình trên Frozen Test](../figures/model_comparison_test.png)
 
-> **Kết luận phương pháp luận cực kỳ quan trọng:** nếu chỉ báo cáo mỗi `F1`, nhóm sẽ vô tình đánh giá sai rằng Dummy (0,7305) gần bằng Random Forest (0,7411)! Nhờ dùng đồng bộ `MCC`, `Balanced Accuracy`, `ROC-AUC`, `AP`, `Log-Loss`, `Brier Score` và báo cáo ngưỡng $\tau_{\text{MCC}}$, giá trị thật của **Random Forest** lộ rõ: giảm **90,6%** cảnh báo giả (`FP` từ **3.793** xuống **376**) trong khi đạt **`Accuracy = 72,38%`** (trùng khớp Bayes Limit **72,38%**!), **`Precision = 89,48%`** và **`MCC = 0,5047`**.
+> **Kết luận phương pháp luận:** nếu chỉ báo cáo mỗi `F1`, ta dễ nhầm Dummy (`0,7305`) gần bằng Random Forest (`0,7411`). Dùng đồng bộ `MCC`, `Balanced Accuracy`, `ROC-AUC`, `AP`, `Log-Loss`, `Brier Score` và ngưỡng $\tau_{\text{MCC}}$ giúp giảm **90%** cảnh báo giả (`FP`: **3.793 → 376**), đạt `Accuracy = 72,38%`, `Precision = 89,48%` và `MCC = 0,5047`.
+
+### (d) Đối chứng bổ sung: Luật đơn giản & `LR + tương tác` (theo góp ý giảng viên)
+Chi tiết tại [lecturer_review_comparison.csv](../tables/lecturer_review_comparison.csv) & [lecturer_review_bootstrap.csv](../tables/lecturer_review_bootstrap.csv):
+
+| Phương án | Precision | Recall | Spec. | F1 | Accuracy | Bal. Acc | MCC | FP | ROC-AUC | Brier |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| **Luật đơn giản** (`First \| Second \| Same Day ≥ 12h`) | **89,75%** | 58,70% | **90,91%** | 0,7098 | **72,38%** | **74,81%** | **0,5062** | **364** | 0,7481 | 0,2762 |
+| **Random Forest** ($\tau_{\text{MCC}} = 0{,}55$) | 89,48% | 58,92% | 90,61% | 0,7106 | **72,38%** | 74,77% | 0,5047 | 376 | 0,7735 | 0,1783 |
+| **LR + tương tác** (`mode × buổi`, $C=1{,}0$, $\tau=0{,}50$) | 86,30% | **60,55%** | 86,97% | **0,7116** | 71,76% | 73,76% | 0,4787 | 522 | **0,7756** | **0,1752** |
+
+- **Bootstrap cặp (`B = 1.000`):** `ΔMCC (RF − Luật) = −0,0015 [−0,0039; +0,0007]` và `ΔAUC (LR + tương tác − RF) = +0,0021 [−0,0043; +0,0092]` — **cả hai đều chứa 0 (không khác biệt có ý nghĩa thống kê)**.
+- **Học máy đóng góp thêm gì?** (1) tự phát hiện quy luật cutoff 12:00 mà không cần viết luật tay sau EDA; (2) xuất xác suất hiệu chuẩn (`Brier 0,175–0,178` vs `0,276` của luật nhị phân); (3) mở rộng linh hoạt khi có thêm biến vận hành thật. Ngoài ra, **`LR + tương tác`** đơn giản & dễ giải thích hơn RF trong khi đạt hiệu năng xếp hạng tương đương.
 
 ---
 
@@ -73,7 +85,7 @@ Chi tiết tại [ablation_metrics.csv](../tables/ablation_metrics.csv):
 | MLP (17 đặc trưng) | 0,7627 | 0,8454 | 0,5362 | 0,1873 | 0,7042 | 0,4228 |
 | LR (bỏ `shipping_mode`) | 0,5231 | 0,5873 | 0,6824 | 0,2446 | 0,5756 | 0,0116 |
 | RF (bỏ `shipping_mode`) | 0,5229 | 0,5972 | 0,6818 | 0,2444 | 0,5702 | -0,0061 |
-| *Bayes Limit (`shipping_mode × afternoon`)* | *0,7747* | *0,8247* | *0,4991* | *0,1742* | *0,7238* | *0,5062* |
+| *Mốc tham chiếu (`Train: mode × buổi`)* | *0,7747* | *0,8247* | *0,4991* | *0,1742* | *0,7238* | *0,5062* |
 
 Kết quả này chứng minh 2 luận điểm toán học đanh thép:
 1. Chỉ cần thêm **1 biến tương tác `shipping_mode × is_afternoon`**, Logistic Regression vọt từ `ROC-AUC = 0,7485` lên **`0,7756`**, `Log-Loss` giảm từ `0,5384` xuống **`0,5014`** (sát Bayes `0,4991`!) — khẳng định lý do vì sao mô hình tuyến tính cộng thua Random Forest và MLP trên bộ đặc trưng gốc.
@@ -95,7 +107,7 @@ Kết quả này chứng minh 2 luận điểm toán học đanh thép:
 
 ![Precision@K và Lift@K trên Frozen Test](../figures/topk_test.png)
 
-Nếu đội vận hành chỉ có năng lực kiểm tra trước **1.887 đơn/kỳ (20%)**, dùng **Random Forest** bắt trúng **1.835 đơn thực sự giao trễ (Precision 97,24%, chỉ 52 cảnh báo nhầm)**, so với 1.060 đơn nếu chọn ngẫu nhiên!
+> **Diễn giải trung thực Top 10% (theo góp ý giảng viên, [test_certainty_breakdown.csv](../tables/test_certainty_breakdown.csv)):** trong `9.435` đơn Frozen Test có sẵn **`1.708` đơn (`18,10%`)** thuộc hai nhóm luôn trễ (*First Class `1.438` + Same Day ≥ 12h `270`*), nên **Top 10% đạt 100% là điều dễ đạt** — không phải thành tích riêng của RF (cả `LR`, `MLP` và `Luật đơn giản` đều đạt `100%`). Trong **`7.489` đơn bất định (`79,37%`, Second + Standard)**, `LR` đạt `AUC = 0,6522`, `RF = 0,6503`, `Luật = 0,6504` (riêng `Standard Class`, `n = 5.646`: `AUC ≈ 0,50`).
 
 ---
 
@@ -118,6 +130,6 @@ Trích xuất từ [error_analysis_segments.csv](../tables/error_analysis_segmen
 
 ## 5.6 Hạn chế & thiên lệch mẫu
 
-1. **Bản chất dữ liệu mô phỏng:** DataCo sinh độ trễ của `Second Class` và `Standard Class` xấp xỉ đều trên `{2,3,4,5,6}`, nên không thể phân biệt thêm các đơn bên trong cùng nhóm nếu thiếu biến vận hành thực tế (thời tiết, lưu lượng, khoảng cách thực, năng lực hãng vận chuyển).
-2. **Thiên lệch chọn mẫu (*selection bias*):** 2.855 đơn `CANCELED` và `SUSPECTED_FRAUD` đã bị loại khỏi bài toán giao trễ; muốn dự đoán rủi ro hủy/gian lận cần xây dựng mô hình phân loại riêng.
+1. **Bản chất dữ liệu có dấu hiệu mô phỏng:** quy luật `0%/100%` quá sạch ở `First Class`/`Same Day` và độ trễ `Second Class`/`Standard Class` rơi đều `{2..6}` cho thấy DataCo mang đặc điểm mô phỏng. **Không khuyến nghị doanh nghiệp thật sửa SLA chỉ dựa trên dữ liệu này** — cần kiểm chứng lại trên dữ liệu vận hành thật.
+2. **Phạm vi áp dụng (`95,66%` đơn hợp lệ):** tại thời điểm đặt hàng ($t_0$) chưa biết trước đơn nào sẽ bị hủy (`CANCELED`: `1.367` = `2,08%`) hoặc nghi gian lận (`SUSPECTED_FRAUD`: `1.488` = `2,26%`). Tổng **`2.855 / 65.752` đơn (`4,34%`)** đã được loại bỏ nên kết quả **chỉ áp dụng cho các đơn không thuộc hai nhóm này**.
 3. **Thay đổi danh mục theo thời gian:** Test chỉ có 2 thị trường (`Europe`, `Pacific Asia`) và 5 ngành hàng mới — kết quả cần theo dõi định kỳ nếu mở rộng sang dữ liệu thật.
