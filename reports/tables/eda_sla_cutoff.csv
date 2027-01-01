@@ -1,0 +1,9 @@
+shipping_mode,is_afternoon,orders,late_orders,days_scheduled,days_real_min,days_real_max,late_rate
+First Class,0,4703,4703,1,2,2,1.0
+First Class,1,4899,4899,1,2,2,1.0
+Same Day,0,1759,0,0,0,0,0.0
+Same Day,1,1648,1648,0,1,1,1.0
+Second Class,0,6124,4900,2,2,6,0.8001306335728282
+Second Class,1,6132,4903,2,2,6,0.7995759947814742
+Standard Class,0,18876,7474,4,2,6,0.39595253231616867
+Standard Class,1,18756,7521,4,2,6,0.40099168266154833

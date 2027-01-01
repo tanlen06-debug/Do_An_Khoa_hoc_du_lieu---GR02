@@ -1,31 +1,25 @@
-# Hợp đồng dữ liệu và nhãn – bắt buộc trước khi viết mô hình
+# Hợp đồng dữ liệu và nhãn — GR02 (DataCo Smart Supply Chain)
 
-**Nguồn:** [Brazilian E-Commerce Public Dataset by Olist](https://www.kaggle.com/datasets/olistbr/brazilian-ecommerce). Khoảng 100.000 đơn hàng, Brazil 2016–2018.
+**Nguồn:** [DataCo Smart Supply Chain for Big Data Analysis](https://www.kaggle.com/datasets/shashwatwork/dataco-smart-supply-chain-for-big-data-analysis) (Mendeley Data DOI: `10.17632/8gx2fvg2k6.5`), giai đoạn 01/2015–01/2018.
 
-## 1. Cấp dữ liệu
-- Bảng cuối dùng huấn luyện phải có **đúng 1 hàng mỗi order_id**.
-- Các bảng `order_items`, `payments`, `geolocation` cần aggregate về đúng cấp trước khi join, tránh many-to-many.
-- Ghi rõ số dòng qua từng bước, missing, duplicate, số đơn loại bỏ.
-- Join theo khóa được dữ liệu khai báo: order_id/customer_id/product_id/seller_id và khóa danh mục; không suy diễn quan hệ thiếu chứng cứ.
+## 1. Cấp dữ liệu (Grain)
+- Raw CSV `DataCoSupplyChainDataset.csv` (`encoding="latin1"`) có **180.519 dòng chi tiết sản phẩm × 53 cột**.
+- Bảng chuẩn huấn luyện phải có **đúng 1 hàng cho mỗi `order_id`** (**65.752** đơn duy nhất trước khi lọc nhãn, **62.897** đơn hợp lệ sau khi loại hủy/gian lận).
+- Kiểm tra `order_consistency_audit.csv` xác nhận **0 xung đột** trên cả 12 trường cấp đơn hàng.
 
-## 2. Mốc dự báo
-`t0 = order_approved_at`: mô hình được sử dụng ngay khi đơn được phê duyệt. Tất cả biến ứng viên phải có bằng chứng **đã sẵn tại t0**; nếu không xác minh được thì giữ ở trạng thái `needs_review`, không tự cho phép.
+## 2. Mốc dự báo ($t_0$)
+- `t0 = order date (DateOrders)`: mọi đặc trưng đưa vào ma trận `X` bắt buộc tồn tại tại thời điểm khách hàng đặt đơn.
 
-## 3. Nhãn (hồi cứu)
-Chọn đơn `delivered` đã được phê duyệt, có đủ `order_delivered_customer_date` và `order_estimated_delivery_date`.
-```text
-is_late = 1 if DATE(order_delivered_customer_date) > DATE(order_estimated_delivery_date)
-        = 0 otherwise (đối với đơn hợp lệ có nhãn)
-```
-Các đơn khác = chưa xác định nhãn (không tự gán 0). Báo cáo giới hạn do lọc các đơn đã giao (selection bias).
+## 3. Chính sách nhãn (`is_late`)
+- Loại bỏ `CANCELED` và `SUSPECTED_FRAUD` (gán `pd.NA`), vì trong dữ liệu gốc chúng bị gắn `Shipping canceled` và `Late_delivery_risk = 0` chứ không phải giao đúng hạn thực sự.
+- Với **62.897 đơn hợp lệ**: `is_late = 1` (**36.048 = 57,31%**) và `is_late = 0` (**26.849 = 42,69%**).
 
-## 4. Feature eligibility
-Có thể xem xét: thời gian đặt đơn/phê duyệt, bang khách, bang người bán, thông tin sản phẩm, tổng item, giá/phí vận chuyển **nếu có tại t0**, khoảng cách ước tính. Kiểm tra trường `order_estimated_delivery_date`, `shipping_limit_date` và payment data ở thời điểm t0 trước khi dùng.
+## 4. Whitelist 17 đặc trưng hợp lệ (`SAFE_FEATURES`)
+- **11 biến số:** `order_month`, `order_weekday`, `order_hour`, `n_items`, `total_quantity`, `total_sales`, `total_order_value`, `total_discount`, `avg_discount_rate`, `avg_unit_price`, `n_categories`.
+- **6 biến phân loại:** `shipping_mode`, `payment_type`, `customer_segment`, `market`, `order_region`, `primary_department`.
 
-**Không làm feature tại t0:** `order_delivered_customer_date`, `order_delivered_carrier_date`, `review_score`, `order_status` cuối cùng; không dùng tỷ lệ trễ seller tính từ toàn bộ dataset.
-
-## 5. Bàn giao Ch3 → Ch4
-- File data processed có 1 `order_id` duy nhất / dòng; kèm schema, phiên bản, số mẫu, nhãn, phân bố nhãn, danh sách feature.
-- Mã pipeline chạy lại được từ raw, không phụ thuộc đường dẫn máy cá nhân.
-- Bảng `feature_registry` ghi tên biến, nguồn, thời điểm xuất hiện, quyết định được/không dùng.
-- Kiểm tra `src/contracts.py` và `src/labels.py` là **ví dụ testable**, không thay thế toàn bộ quá trình thực nghiệm.
+## 5. Cấm tuyệt đối đưa vào `X`
+- `Delivery Status` (trùng 100% nhãn), `Days for shipping (real)`, `shipping date (DateOrders)` (chỉ dùng kiểm tra Label Maturity), `Order Status` (chỉ dùng lọc nhãn).
+- `Days for shipment (scheduled)` (đa cộng tuyến 1-1 với `Shipping Mode`).
+- `Benefit per order`, `Order Profit Per Order`, `Order Item Profit Ratio` (đối soát kế toán hậu đơn — loại thận trọng).
+- `Product Description` (thiếu 100%), `Order Zipcode` (thiếu 86,24%), toàn bộ thông tin PII/URL/hằng số.

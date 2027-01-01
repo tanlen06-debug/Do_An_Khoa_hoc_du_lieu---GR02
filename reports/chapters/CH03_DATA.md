@@ -1,109 +1,87 @@
-# CHAPTER 3. DATA AND PROCESSING METHODS
-Author: Lam Linh ? Group 02
+# Chương 3 · Dữ liệu DataCo, làm sạch, nhãn, EDA và kiểm soát rò rỉ
 
-## 3.1. Data sources and structure
-The team uses nine CSV files from the Brazilian E-Commerce Public Dataset by Olist [1]. The data describe orders in Brazil from 2016?2018. The Kaggle page publishes the CC BY-NC-SA 4.0 license. The team preserves the original data and stores a SHA256 checksum for each file for version reconciliation.
+---
 
-Download the Olist dataset from Kaggle [1] and extract the nine CSV files into `data/raw/`. If Git LFS is configured, the files may be available on `main`. See the [data download guide](../../data/README.md).
+## 3.1 Nguồn và cấu trúc dữ liệu gốc
 
-**Table 3.1. Size and quality of the raw data**
-*Source: Team analysis of the nine Olist CSV files [1].*
+- **Tên bộ dữ liệu:** *DataCo Smart Supply Chain for Big Data Analysis*
+- **Nguồn chính thức:** [Kaggle Mirror](https://www.kaggle.com/datasets/shashwatwork/dataco-smart-supply-chain-for-big-data-analysis) · Nguồn gốc Mendeley Data (`DOI: 10.17632/8gx2fvg2k6.5`).
+- **Tệp sử dụng:** `DataCoSupplyChainDataset.csv` (mã hóa `latin1`, dung lượng ~95,9 MB) và từ điển dữ liệu `DescriptionDataCoSupplyChain.csv`.
+- **Quy mô gốc:** **180.519 dòng chi tiết sản phẩm × 53 cột**, bao gồm **65.752 `Order Id` duy nhất** trong giai đoạn **01/01/2015 – 31/01/2018** (`shipping date` từ 03/01/2015 – 06/02/2018, không có giá trị thiếu ở các mốc thời gian và nhãn).
+- **Thiếu dữ liệu nặng:** `Product Description` thiếu 100% (180.519/180.519), `Order Zipcode` thiếu 86,24% (155.679/180.519), `Customer Lname` thiếu 8 dòng, `Customer Zipcode` thiếu 3 dòng.
 
-![Figure 3.1. Relationship diagram for the nine Olist tables](../figures/ch03_erd.png)
-*Figure 3.1. ERD prepared by Lam Linh using draw.io. See the [diagram file](../diagrams/ERD.drawio).*
+Bảng hồ sơ đầy đủ từng cột được lưu tại [raw_column_profile.csv](../tables/raw_column_profile.csv) và [source_manifest.csv](../tables/source_manifest.csv).
 
-The `orders` table is central. Olist assigns a separate `customer_id` to each order, so the relationship through `customer_id` is one-to-one. A customer may place multiple orders and is identified by `customer_unique_id`. The `items` and `payments` tables may contain multiple rows per order. The team verifies `review_id` and `order_id` joins in the reviews table. Geolocation has multiple rows per ZIP prefix, so the team uses one representative coordinate row for lookups.
+---
 
-## 3.2. Integration and cleaning
-The team normalizes strings, ZIP codes, dates, and numbers, then verifies keys and flags anomalous values. Missing delivery dates are preserved for sample-selection rules. Missing review comments are retained because review scores remain useful for post-delivery analysis.
+## 3.2 Kiểm tra nhất quán & gom nhóm về cấp đơn hàng (`Order Id`)
 
-**Table 3.2. Main data-cleaning issues**
-*Source: Team analysis of Olist [1]. Details appear in the [Chapter 3 Appendix](CH03_APPENDIX.md).*
+Để tránh rò rỉ khi cùng một đơn hàng có nhiều dòng sản phẩm nằm rải rác giữa Train và Test, nhóm kiểm chứng tính nhất quán trên toàn bộ **12 trường cấp đơn** (`Late_delivery_risk`, `Delivery Status`, `Order Status`, `Shipping Mode`, `Days for shipment (scheduled)`, `order date (DateOrders)`, `shipping date (DateOrders)`, `Order Region`, `Order Country`, `Market`, `Customer Segment`, `Type`).
 
-The team joins items with products and sellers, then aggregates by `order_id`. Payments are aggregated separately. The two aggregate tables are joined to `orders`. There are 99.441 rows before and after the joins, and each `order_id` appears exactly once. Product value, shipping cost, payment amount, and item count reconcile correctly.
+Kết quả tại [order_consistency_audit.csv](../tables/order_consistency_audit.csv): **0 / 65.752 đơn hàng** có giá trị mâu thuẫn giữa các dòng sản phẩm ở bất kỳ trường nào trong 12 trường trên. Do đó phép gom nhóm về **1 dòng = 1 `order_id`** là chính xác tuyệt đối và bảo toàn thông tin.
 
-## 3.3. Labels and sample selection
-For a `delivered` order with approval time, actual delivery date, and estimated delivery date, `is_late` is 1 when actual delivery is later than estimated delivery. Delivery on the estimated date is considered on time. Orders outside these conditions are excluded from the labeled set.
+---
 
-**Table 3.3. Orders excluded at each step**
-*Source: Team analysis of the Olist order table [1]. Reasons are applied in table order.*
+## 3.3 Chính sách xây dựng nhãn & làm sạch
 
-![Figure 3.2. Sample-selection flow](../figures/ch03_label_flow.png)
+Đối chiếu bảng `Order Status × Late_delivery_risk` và `Delivery Status × Late_delivery_risk` ([order_status_label_audit.csv](../tables/order_status_label_audit.csv), [delivery_status_label_audit.csv](../tables/delivery_status_label_audit.csv)) cho thấy hai sự thật quan trọng:
 
-## 3.4. Exploratory data analysis
-The rates below are calculated across 96.456 labeled delivered orders. The team interprets each rate together with the associated sample size.
+1. **`Delivery Status` khớp 100% với nhãn:** toàn bộ dòng `Late delivery` có `Late_delivery_risk = 1`; ba trạng thái còn lại (`Advance shipping`, `Shipping on time`, `Shipping canceled`) có `Late_delivery_risk = 0` → bắt buộc loại khỏi `X`.
+2. **Đơn bị hủy và nghi gian lận bị mã hóa thành 0:** toàn bộ đơn `CANCELED` (3.692 dòng sản phẩm) và `SUSPECTED_FRAUD` (4.062 dòng sản phẩm) đều có `Delivery Status = Shipping canceled` và bị gán `Late_delivery_risk = 0`. Theo nguyên tắc khoa học dữ liệu đúng đắn (*không tự gán giao đúng hạn cho đơn chưa từng được giao*), nhóm loại **2.855 đơn hàng** thuộc 2 trạng thái này (`label_exclusions.csv`).
 
-### By month
+| Bước xử lý | Số dòng | Ghi chú |
+|---|---:|---|
+| 1. Raw CSV (order-item level) | 180.519 | 53 cột, encoding `latin1`, 0 null ở ngày đặt/giao và nhãn |
+| 2. Gom nhóm cấp `Order Id` duy nhất | 65.752 | 0 xung đột giá trị trên 12 trường cấp đơn (54,82% `late=1` thô) |
+| 3. Loại `CANCELED` & `SUSPECTED_FRAUD` | **62.897** | Loại 2.855 đơn không giao thành công/nghi gian lận |
+| 4. Tập sẵn sàng mô hình hóa | **62.897** | **`is_late = 1`: 36.048 (57,31%) · `is_late = 0`: 26.849 (42,69%)** |
 
-![Figure 3.3. By month](../figures/ch03_monthly.png)
+![Phân bố nhãn trước và sau khi lọc](../figures/ch03_label_balance.png)
 
-*Figure 3.3. By month. Source: Team analysis of Olist [1].*
+---
 
+## 3.4 Phân tích khám phá dữ liệu (EDA) — Các phát hiện cốt lõi
 
-### Customer state
+### 3.4.1 Phát hiện quan trọng nhất: Tương tác `Shipping Mode × mốc giờ 12:00`
+Khi đối chiếu `shipping_mode` với giờ đặt đơn `order_hour` ([eda_sla_cutoff.csv](../tables/eda_sla_cutoff.csv)), nhóm phát hiện **4 quy luật vận hành cốt lõi** ẩn trong DataCo:
 
-![Figure 3.4. Customer state](../figures/ch03_customer_states.png)
+| Shipping Mode | Số ngày hẹn (`scheduled`) | Số ngày thực tế (`real`) | Tỷ lệ trễ buổi sáng (0–11h) | Tỷ lệ trễ chiều/tối (12–23h) | Tổng số đơn hợp lệ |
+|---|---:|---:|---:|---:|---:|
+| **First Class** | 1 | Luôn = 2 | **100,00%** | **100,00%** | 9.602 |
+| **Same Day** | 0 | Sáng = 0 · Chiều = 1 | **0,00%** | **100,00%** | 3.407 |
+| **Second Class** | 2 | Phân bố đều {2,3,4,5,6} | **80,01%** | **79,96%** | 12.256 |
+| **Standard Class** | 4 | Phân bố đều {2,3,4,5,6} | **39,60%** | **40,10%** | 37.632 |
 
-*Figure 3.4. Customer state. Source: Team analysis of Olist [1].*
+![Tỷ lệ giao trễ theo Shipping Mode và mốc giờ 12:00](../figures/ch03_sla_cutoff.png)
 
+![Bước nhảy tỷ lệ giao trễ tại 12:00](../figures/ch03_order_hour.png)
 
-### Seller state
+Ý nghĩa cho mô hình hóa:
+- Gói **`First Class`** có SLA hứa hẹn 1 ngày nhưng luôn mất 2 ngày → trễ **100%** (lỗi thiết kế SLA).
+- Gói **`Same Day`** tuân theo quy tắc **cutoff 12:00**: đặt trước trưa giao trong ngày (**0% trễ**), đặt từ 12:00 trở đi lùi sang hôm sau (**100% trễ**). Đây là quan hệ **tương tác phi tuyến** mà mô hình tuyến tính thuần (Logistic Regression không có biến tương tác) khó nắm bắt trọn vẹn!
+- **`Second Class`** và **`Standard Class`** có độ trễ thực tế dao động ngẫu nhiên đều trong tập `{2, 3, 4, 5, 6}` ngày, tạo nên **sai số bất khả giảm Bernoulli** rất rõ ($p(1-p) \approx 0{,}16$ và $0{,}24$).
 
-![Figure 3.5. Seller state](../figures/ch03_seller_region.png)
+### 3.4.2 Xu hướng thời gian & phân bố khu vực
+- Tỷ lệ giao trễ theo tháng duy trì **rất ổn định quanh ~56,5% – 58,7%** suốt 3 năm 2015–2018 ([eda_monthly.csv](../tables/eda_monthly.csv)).
+- Tỷ lệ giao trễ giữa 23 khu vực giao hàng (`Order Region`) dao động nhẹ quanh trung bình **57,3%** (từ ~52,6% ở Canada đến ~60,0% ở Central Africa) ([eda_order_region.csv](../tables/eda_order_region.csv)).
+- **Dịch chuyển phân phối (*Distribution Shift*) theo thời gian:** ở giai đoạn Train (2015–03/2017) có đủ 5 thị trường (`Africa, Europe, LATAM, Pacific Asia, USCA`), Validation chỉ có `Europe, LATAM`, còn Test (09/2017–01/2018) chỉ có `Europe, Pacific Asia` và xuất hiện **5 ngành hàng mới chưa từng thấy trong Train** (tiêu biểu `Discs Shop`, `Technology`). Điều này chứng minh sự cần thiết của `OneHotEncoder(handle_unknown="ignore")`.
 
-*Figure 3.5. Seller state. Source: Team analysis of Olist [1].*
+![Số đơn và tỷ lệ giao trễ theo tháng](../figures/ch03_monthly.png)
 
+![Tỷ lệ giao trễ theo 23 khu vực giao hàng](../figures/ch03_order_region.png)
 
-### Product catalog
+---
 
-![Figure 3.6. Product catalog](../figures/ch03_product_category.png)
+## 3.5 Kỹ thuật đặc trưng và kiểm soát rò rỉ dữ liệu (*Leakage Audit*)
 
-*Figure 3.6. Product catalog. Source: Team analysis of Olist [1].*
+Toàn bộ danh sách kiểm toán 53 cột gốc nằm tại [feature_registry.csv](../tables/feature_registry.csv). Tóm tắt:
 
-
-### Product value in the order
-
-![Figure 3.7. Product value in the order](../figures/ch03_order_value_group.png)
-
-*Figure 3.7. Product value in the order. Source: Team analysis of Olist [1].*
-
-
-### Distribution of product prices and shipping fees
-
-![Figure 3.8. Distribution of product prices and shipping fees](../figures/ch03_price_freight_distribution.png)
-
-*Figure 3.8. Distribution of product prices and shipping fees. Source: Team analysis of Olist [1].*
-
-
-### Average volume by item
-
-![Figure 3.9. Average volume by item](../figures/ch03_weight_group.png)
-
-*Figure 3.9. Average volume by item. Source: Team analysis of Olist [1].*
-
-### Four findings relevant to Chapter 4
-1. The late-delivery class represents **{display_percent(n_late / n_labeled)}**. Dummy is the reference baseline. Chapter 4 tracks AP, Precision, and Recall to evaluate the ability to identify late orders.
-2. Among months with at least 1,000 orders, {peak['purchase_month']} has the highest late-order rate at **{display_percent(peak['late_rate'])}**, while {low['purchase_month']} has **{display_percent(low['late_rate'])}**. This variation supports time-based model evaluation rather than random splitting alone.
-3. The late-order rate among customers in SP is **{display_percent(by_customer_state.loc['SP', 'late_rate'])}**, compared with **{display_percent(by_customer_state.loc['RJ', 'late_rate'])}** in RJ. Customer state is known at approval time and is included in the baseline feature set.
-4. Price and seller groups show descriptive differences in late-order rates. The team uses these findings to formulate error-analysis questions. Using them as Chapter 4 inputs requires verification that the information is available at approval time.
-
-## 3.5. Features and information-leakage control
-The forecast is made at `order_approved_at`. The order-level table has {model_data.shape[1]} columns for training, splitting, and reconciliation. Chapter 4 uses exactly the five input columns listed below.
-
-**Table 3.4. Five features available at approval time**
-*Source: Team construction from the Olist `orders` and `customers` tables [1].*
-
-| Column group | Purpose |
-|---|---|
-| Label | `is_late` is the target variable `y`. |
-| Keys, timestamps, and QA flags | Used for reconciliation and split verification. The actual delivery date is post-outcome and is used only to verify that the label was formed before the cutoff. |
-| Post-outcome information | Final status, carrier delivery date, and review information support label creation, sample selection, or retrospective reconciliation. |
-| EDA-only or not yet verifiable at approval | Price, fees, item count, seller and product attributes, payments, and estimated delivery date. |
-
-See the complete column roles in [Chapter 3 Appendix](CH03_APPENDIX.md). Notebook 04 reads `orders_model_ready.csv` to split the data and builds `X` from the feature list below. The imputer, encoder, and scaler are fitted on Train.
-
-### Chapter conclusion
-The team integrated nine Olist tables and obtained {display_number(n_labeled)} labeled orders, including {display_number(n_late)} late deliveries ({display_percent(n_late / n_labeled)}). The QA tables support tracing changes made during cleaning. The results describe the labeled delivered-order population in Brazil for 2016?2018. Late-order rates and timestamp quality should be rechecked before expanding the application scope.
-
-## References
-[1] Olist. *Brazilian E-Commerce Public Dataset by Olist*. Kaggle. https://www.kaggle.com/datasets/olistbr/brazilian-ecommerce (accessed November 13, 2026).
+- **17 đặc trưng hợp lệ tại $t_0$ (`SAFE_FEATURES`):**
+  - **11 biến số:** `order_month`, `order_weekday`, `order_hour`, `n_items`, `total_quantity`, `total_sales`, `total_order_value`, `total_discount`, `avg_discount_rate`, `avg_unit_price`, `n_categories`.
+  - **6 biến phân loại:** `shipping_mode`, `payment_type`, `customer_segment`, `market`, `order_region`, `primary_department`.
+- **Các nhóm cột BỊ LOẠI tuyệt đối:**
+  - *Leakage / hậu nghiệm:* `Delivery Status` (trùng 100% nhãn), `Days for shipping (real)`, `shipping date (DateOrders)` (chỉ dùng kiểm tra Label Maturity), `Order Status` (chỉ dùng lọc nhãn).
+  - *Đa cộng tuyến 1-1:* `Days for shipment (scheduled)` (ánh xạ 1-1 với `Shipping Mode`: `Same Day=0, First=1, Second=2, Standard=4`).
+  - *Thiếu nặng / rỗng:* `Product Description` (100%), `Order Zipcode` (86,24%).
+  - *Thận trọng (`needs_review`):* `Benefit per order`, `Order Profit Per Order`, `Order Item Profit Ratio` (chỉ tiêu lợi nhuận đối soát kế toán).
+  - *PII / hằng số / cardinality quá cao:* email, password, tên khách hàng, đường dẫn ảnh, `Product Status` (=0 hằng số), tên thành phố/bang đích.

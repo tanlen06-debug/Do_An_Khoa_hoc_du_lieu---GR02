@@ -1,0 +1,4 @@
+segment,n,share_pct,late_rate_pct
+Nhóm chắc chắn trễ (First + SameDay ≥12h),1708,18.1,100.0
+Nhóm chắc chắn đúng hạn (SameDay <12h),238,2.52,0.0
+Nhóm bất định (Second + Standard),7489,79.37,49.69

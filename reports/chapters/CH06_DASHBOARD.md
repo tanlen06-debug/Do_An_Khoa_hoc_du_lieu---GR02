@@ -1,38 +1,68 @@
-# Chapter 6. Dashboard, Testing, and Conclusions
+# Chương 6 · Dashboard Demo Streamlit, kiểm thử và kết luận
 
-**Owner** Tấn Lên. **Status as of November 28, 2026** The dashboard passed the retrospective demonstration tests listed in Table 6.1.
+---
 
-## 6.1 Streamlit Dashboard Design
+## 6.1 Thiết kế ứng dụng Demo Streamlit (tiếng Việt)
 
-The dashboard supports Olist order analysis and prioritizes orders for review based on their predicted risk of late delivery at order approval (`order_approved_at`). The **Historical Analysis (EDA)** tab shows the number of labeled orders, the number of late deliveries, the late-delivery rate, and charts by month, customer state, and order value group. Users can filter by month and state. State-level late-delivery rates are displayed for states with at least 30 orders in the filtered data.
+Ứng dụng tại [`app/app.py`](../../app/app.py) tuân thủ nguyên tắc **chỉ đọc artifact đã xác thực** (không huấn luyện lại mô hình hay chỉnh ngưỡng trên Test), gồm **4 tab trực quan**:
 
-The **Prediction & Top-K** tab loads the trained model and verifies the data split ID (`split_id`), the dataset's SHA-256 hash, and the list of five features against the handoff metadata. It accepts orders from the frozen Test set or from a CSV containing `order_id` and all five feature columns. Orders are ranked by descending risk score. Users select how many orders to review with the K slider and can download the results as a CSV. The alert threshold is the value fixed on Validation. Chapter 5 computes Test metrics offline. [Dashboard source code](../../app/app.py)
+1. **📊 Phân tích EDA:** bộ lọc động theo tháng đặt đơn, thị trường, phương thức vận chuyển; KPI tổng hợp; biểu đồ xu hướng theo tháng; biểu đồ tương tác **`Shipping Mode × mốc giờ 12:00`**; biểu đồ theo thị trường & khu vực; nút tải bảng CSV.
+2. **📈 Đánh giá 4 mô hình:** bảng tổng hợp đầy đủ các chỉ số trên Frozen Test đối chiếu với **mốc tham chiếu ước lượng (Train)**; 4 biểu đồ (`ROC/PR Curve`, `Calibration Curve`, `Ma trận nhầm lẫn`, `So sánh tổng hợp`) và mục mở rộng xem **Ablation Study**.
+3. **🎯 Xếp hạng Top-K:** xác thực `SHA256`, `split_id`, `feature_whitelist.json` và ngưỡng Validation trước khi chấm điểm; hỗ trợ **Frozen Test** hoặc **tải CSV mới (17 đặc trưng $t_0$)**; thanh trượt chọn `K` linh hoạt và tải danh sách ưu tiên CSV.
+4. **🧪 Mô phỏng 1 đơn hàng (Demo bảo vệ):** biểu mẫu tương tác nhập trực tiếp thông tin 1 đơn hàng mới tại $t_0$ và so sánh tức thời xác suất dự đoán của cả 4 mô hình (`Dummy`, `Logistic Regression`, `Random Forest`, `MLP`).
 
-## 6.2 Testing and Usage Instructions
+---
 
-From the project root, install the dependencies and prepare the dataset, metadata, and model according to the team's instructions. Run `python -m streamlit run app/app.py` and open the local URL displayed by Streamlit. [Setup instructions and required input files](../../app/README.md)
+## 6.2 Kiểm thử tự động & hướng dẫn demo offline
 
-**Table 6.1. Dashboard test results using the handoff data and model**
+### Khởi chạy tái lập từ đầu
+```powershell
+# 1. Chạy pipeline trọn gói (Ch3 -> Ch4 -> Ch5 + bảng & biểu đồ)
+.venv\Scripts\python.exe src\pipeline_dataco.py
 
-| Test | Observed result | Status |
-| --- | --- | --- |
-| Startup, EDA display, and filtering | EDA displayed 96,456 labeled orders, including 6,534 late deliveries (6.77%). Filtering for SP in the first three months of 2018 returned 8,578 orders, including 575 late deliveries (6.70%). | Pass |
-| Model loading and Test ranking | The dashboard verified the MLP model with `split_id` `72c64fdd7b6de725a531` and a threshold of 0.10. It scored 14,469 orders. Changing K from 100 to 50 returned exactly the 50 highest-ranked orders. | Pass |
-| CSV export | The Streamlit server provided downloads of the monthly EDA table and the Top-100 list. The Top-100 CSV contained `rank`, `order_id`, `risk_probability`, and `warning`. | Pass |
-| Feature CSV upload | The dashboard scored a valid CSV. Adding a label column produced identical scores because the dashboard ignored that column. Missing required columns, nonnumeric values, and negative approval delays produced error messages. | Pass |
-| Missing model file | With `champion.joblib` temporarily unavailable, the EDA tab still displayed its results and the prediction tab reported the missing model. | Pass |
-| Blank customer state | The model's missing-value imputer handled `customer_state` cells that were empty or contained only whitespace. The dashboard scored and ranked all three orders in the test file. | Pass |
+# 2. Chạy bộ kiểm thử hợp đồng & toàn vẹn notebooks
+.venv\Scripts\python.exe -m pytest -q
 
-The results come from a local Streamlit session and interactive tests run with `AppTest` on November 28, 2026. After the team fixed how blank customer states were handled, both Cell 3 and Cell 4 ran successfully in Jupyter. All 19 automated project tests passed. [Chapter 6 notebook](../../notebooks/01_TAN_LEN_chuong_1_6.ipynb) · [Dashboard tests](../../tests/test_dashboard_utils.py)
+# 3. Khởi chạy Dashboard demo tiếng Việt
+.venv\Scripts\streamlit.exe run app\app.py
+```
 
-## 6.3 Conclusions and Future Work
+### Nội dung kiểm thử tự động (`pytest`)
+- `tests/test_contracts.py`: kiểm tra duy nhất `order_id`, từ chối khóa trùng hoặc rỗng.
+- `tests/test_labels.py`: kiểm tra hàm tạo nhãn DataCo loại đúng `CANCELED` và `SUSPECTED_FRAUD`.
+- `tests/test_experiment_contract.py`: kiểm tra tính tái lập `split_id`, phát hiện thay đổi dữ liệu, đầy đủ chỉ số `ROC-AUC`, `AP`, `Log-Loss`, `Brier Score`, `Accuracy`, `Balanced Accuracy`, `MCC`, `ECE`, `Precision@K`, `Recall@K`, `Lift@K`.
+- `tests/test_dashboard_utils.py`: kiểm tra hàm EDA, xác thực metadata/SHA256, whitelist 17 biến (chặn rò rỉ `delivery_status`), xếp hạng Top-K.
+- `tests/test_notebook_integrity.py` & `tests/test_final_presentation_flow.py`: kiểm tra cú pháp Python hợp lệ và không có traceback lỗi trong cả 6 notebook.
 
-The project produced a prototype for historical analysis and for prioritizing orders for review at approval time. According to `experiment_metadata.json` for the model files used in this run, Tấn Lên's MLP was selected because it achieved the highest Average Precision (AP) on Validation, at 0.065428, compared with 0.064839 for Random Forest. The dashboard uses the frozen MLP with an alert threshold of 0.10. The Validation and Test metrics in this section were verified by rerunning the trained models on the same data split. [Experiment protocol](../../docs/EXPERIMENT_PROTOCOL.md)
+---
 
-On the chronological Test set of **14,469 orders, including 619 late deliveries (4.28%)**, Random Forest achieved an AP of 0.046804, Dummy achieved 0.042781, and MLP achieved 0.039463. The model ranking by AP therefore changed between Validation and Test. At a threshold of 0.10, MLP generated 3,642 alerts, covering **132 late deliveries and 3,510 on-time deliveries**, for a Precision of 3.62% and a Recall of 21.32%. At this threshold, the model missed 487 late deliveries. [Test metrics table](../tables/model_metrics.csv)
+## 6.3 Kết luận và hướng phát triển
 
-With the review budget limited to the **Top-100**, MLP ranked 6 late deliveries and 94 on-time deliveries for review. Late deliveries made up 6.00% of the list, or 1.40 times the Test baseline rate. The list covered only 0.97% of all late deliveries. This result illustrates how ranking can prioritize reviews and shows the limited coverage when review capacity is constrained. [Top-K analysis table](../tables/topk_analysis.csv)
+### Kết luận chính (đã cập nhật đầy đủ 7 góp ý của Giảng viên)
+1. **Chuyển từ Olist sang DataCo (diễn đạt khách quan):** `AP` phụ thuộc tỷ lệ lớp (`4,28%` vs `57,54%`) nên **không so trực tiếp AP thô** để kết luận bài toán tốt hơn; DataCo được chọn để minh họa trọn vẹn quy trình KHDL trên dữ liệu có tín hiệu quan sát được tại $t_0$. **Phạm vi áp dụng:** tại $t_0$ chưa biết trước đơn nào bị hủy (`CANCELED`: `1.367`, `2,08%`) hoặc nghi gian lận (`SUSPECTED_FRAUD`: `1.488`, `2,26%`) — kết quả **chỉ áp dụng cho `95,66%` đơn hợp lệ** ngoài hai nhóm này.
+2. **Đối chứng công bằng với Luật đơn giản & `LR + tương tác`:** trên Frozen Test (`n = 9.435`), **`Luật đơn giản`** (*First \| Second \| Same Day ≥ 12h → báo trễ*) đạt **`Accuracy = 72,38%`, `Precision = 89,75%`, `Recall = 58,70%`, `Specificity = 90,91%`, `MCC = 0,5062`, `FP = 364`** — ngang **`Random Forest`** tại $\tau_{\text{MCC}} = 0{,}55$ (**`MCC = 0,5047`, `FP = 376`**, Bootstrap `ΔMCC = −0,0015 [−0,0039; +0,0007]`). Đồng thời, **`LR + tương tác (mode × buổi, C = 1,0)`** đạt **`ROC-AUC = 0,7756`, `AP = 0,8585`, `Log-Loss = 0,5014`, `Brier = 0,1752`**, ngang ngửa **`RF`** (**`0,7735`**, `ΔAUC = +0,0021 [−0,0043; +0,0092]`) nhưng đơn giản và dễ giải thích hơn. Học máy đóng góp thật ở việc **tự phát hiện quy luật**, **xuất xác suất hiệu chuẩn** (`Brier 0,175–0,178 vs 0,276` của luật nhị phân) và **mở rộng khi có thêm dữ liệu thật**.
+3. **Mốc tham chiếu ước lượng (không gọi “giới hạn Bayes”):** mốc **`ROC-AUC = 0,7747`, `Accuracy = 72,38%`** là bảng xác suất thực nghiệm ước lượng từ tập **Train (`n = 43.828`)** theo `(shipping_mode × buổi đặt)`, không phải giới hạn lý thuyết tuyệt đối.
+4. **Diễn giải trung thực Top-K:** trong `9.435` đơn Test có **`1.708` đơn (`18,10%`)** thuộc hai nhóm chắc chắn trễ (*First Class + Same Day ≥ 12h*), nên **Top 10% đạt 100% là điều dễ đạt** (cả `LR`, `MLP`, `Luật` đều đạt 100%). Trong `7.489` đơn bất định (*Second + Standard*), `LR ≈ 0,652`, `RF ≈ 0,650`, `Luật ≈ 0,650` (riêng `Standard Class`: `AUC ≈ 0,50`).
 
-The dashboard passed the tests required for a retrospective demonstration. The false-alert rate, limited coverage, and sample restricted to labeled delivered orders in Brazil from 2016 to 2018 limit its applicability to real-world operations. Future work includes evaluating the model on newer logistics data, checking the calibration of risk scores, and measuring the effectiveness of interventions in relation to review costs.
+### Hạn chế dữ liệu & hướng mở rộng
+- **Hạn chế dữ liệu có dấu hiệu mô phỏng:** các quy luật `0%/100%` quá sạch và phân phối đều `{2..6}` cho thấy DataCo mang đặc điểm mô phỏng. Do đó **nhóm không khuyến nghị doanh nghiệp thật sửa SLA chỉ dựa trên DataCo**; cần kiểm chứng lại trên dữ liệu vận hành thực tế.
+- **Hiệu chuẩn sau huấn luyện (Platt Scaling / Isotonic Regression):** giảm ECE của Random Forest (`0,0446`) nếu cần tính chi phí kỳ vọng chính xác theo xác suất.
+- **Mở rộng dữ liệu thực tế:** tích hợp biến tồn kho, thời tiết, đối tác vận chuyển và xây dựng mô hình phát hiện `SUSPECTED_FRAUD` / `CANCELED` riêng biệt.
 
-**Reconciliation before finalizing the consolidated report.** The saved result in the Chapter 4 notebook selects Random Forest with a Validation AP of 0.067137. The files used for dashboard acceptance testing identify MLP as the selected model. The Chapter 5 notebook commentary reports 136 true positives for Random Forest on Test. Recomputing the results with the models used in this run gives 142 true positives, matching the CSV table. The chapters need to use the same model files and results before the consolidated report is finalized. [Chapter 4 notebook](../../notebooks/04_TRUC_CHI_chuong_4.ipynb) · [Chapter 5 notebook](../../notebooks/05_VINH_CHI_chuong_5.ipynb)
+---
+
+## 6.4 Biểu đồ tổng hợp Chương 6 FINAL & nhận xét tính hợp lý
+
+Toàn bộ kết quả kiểm chứng độc lập, bảng số liệu (bao gồm `lecturer_review_comparison.csv`, `lecturer_review_bootstrap.csv`, `test_certainty_breakdown.csv`) và **17 biểu đồ trực quan** được tích hợp và chạy thực tế trong notebook [`notebooks/06_FINAL_tong_hop_do_an.ipynb`](../../notebooks/06_FINAL_tong_hop_do_an.ipynb):
+
+![Đối chiếu AP và ΔAP giữa Olist cũ và DataCo mới](../figures/ch06_olist_vs_dataco.png)
+
+![Chứng minh bẫy ngưỡng F1 vs MCC trên Validation](../figures/ch06_threshold_sweep_val.png)
+
+![Thí nghiệm Ablation và mốc tham chiếu Train trên Frozen Test](../figures/ch06_ablation_and_bayes.png)
+
+![Phân tích sai số và độ bền vững của Random Forest trước 5 ngành hàng mới](../figures/ch06_error_analysis_segments.png)
+
+**Nhận xét tổng hợp về tính hợp lý và phù hợp với đồ án thực tế KHDL & AI:**
+- **Hợp lý, khách quan & đáp ứng rubric:** kiểm soát rò rỉ nghiêm ngặt (0 xung đột cấp `Order Id`, phạm vi rõ `95,66%` đơn hợp lệ ngoài hủy/gian lận, tách bạch `t0`, khóa `SHA256` & Label Maturity), đối chứng công bằng `Luật đơn giản` + `LR + tương tác` + `Dummy/LR/RF/MLP`, Bootstrap cặp 95% CI, Ablation và demo Streamlit tiếng Việt tách biệt huấn luyện.
+- **Minh bạch về giới hạn DataCo:** chủ động thừa nhận quy luật mô phỏng quá sạch, `Top 10% = 100%` đến từ `18,10%` nhóm luôn trễ, và `Standard Class` gần ngẫu nhiên (`AUC ≈ 0,50`) thay vì thổi phồng điểm số.
